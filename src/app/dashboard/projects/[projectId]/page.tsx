@@ -24,17 +24,17 @@ export default function ProjectDetailsPage() {
   const firestore = useFirestore();
 
   const projectDocRef = useMemoFirebase(() =>
-    firestore ? doc(firestore, 'projects', projectId) : null
+    (firestore && projectId) ? doc(firestore, 'projects', projectId) : null
   , [firestore, projectId]);
 
   const equipmentsQuery = useMemoFirebase(() => 
-    firestore ? query(collection(firestore, 'projects', projectId, 'equipments')) : null
+    (firestore && projectId) ? query(collection(firestore, 'projects', projectId, 'equipments')) : null
   , [firestore, projectId]);
 
   const { data: project, isLoading: isLoadingProject } = useDoc<Project>(projectDocRef);
   const { data: equipments, isLoading: isLoadingEquipments, error } = useCollection<Equipment>(equipmentsQuery);
 
-  const isLoading = isLoadingProject || isLoadingEquipments;
+  const isLoading = !projectId || isLoadingProject || isLoadingEquipments;
   
   if (isLoading) {
     return (
@@ -167,5 +167,3 @@ export default function ProjectDetailsPage() {
     </div>
   );
 }
-
-    

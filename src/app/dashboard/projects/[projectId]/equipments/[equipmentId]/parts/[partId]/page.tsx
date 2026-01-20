@@ -59,17 +59,17 @@ export default function PartJointsPage() {
   const firestore = useFirestore();
 
   const partDocRef = useMemoFirebase(() =>
-    firestore ? doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId) : null
+    (firestore && projectId && equipmentId && partId) ? doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId) : null
   , [firestore, projectId, equipmentId, partId]);
 
   const jointsQuery = useMemoFirebase(() =>
-    firestore ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints')) : null
+    (firestore && projectId && equipmentId && partId) ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints')) : null
   , [firestore, projectId, equipmentId, partId]);
 
   const { data: part, isLoading: isLoadingPart } = useDoc<Part>(partDocRef);
   const { data: joints, isLoading: isLoadingJoints } = useCollection<Joint>(jointsQuery);
   
-  const isLoading = isLoadingPart || isLoadingJoints;
+  const isLoading = !projectId || !equipmentId || !partId || isLoadingPart || isLoadingJoints;
 
   if (isLoading) {
      return (
@@ -164,5 +164,3 @@ export default function PartJointsPage() {
     </div>
   );
 }
-
-    

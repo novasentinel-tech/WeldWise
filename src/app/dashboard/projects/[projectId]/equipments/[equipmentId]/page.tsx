@@ -23,17 +23,17 @@ export default function EquipmentPartsPage() {
   const firestore = useFirestore();
 
   const equipmentDocRef = useMemoFirebase(() =>
-    firestore ? doc(firestore, 'projects', projectId, 'equipments', equipmentId) : null
+    (firestore && projectId && equipmentId) ? doc(firestore, 'projects', projectId, 'equipments', equipmentId) : null
   , [firestore, projectId, equipmentId]);
 
   const partsQuery = useMemoFirebase(() =>
-    firestore ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts')) : null
+    (firestore && projectId && equipmentId) ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts')) : null
   , [firestore, projectId, equipmentId]);
 
   const { data: equipment, isLoading: isLoadingEquipment } = useDoc<Equipment>(equipmentDocRef);
   const { data: parts, isLoading: isLoadingParts } = useCollection<Part>(partsQuery);
 
-  const isLoading = isLoadingEquipment || isLoadingParts;
+  const isLoading = !projectId || !equipmentId || isLoadingEquipment || isLoadingParts;
 
   // Placeholder for stats. A real implementation would use denormalization or aggregated queries.
   const getPartStats = (part: Part) => {
@@ -157,5 +157,3 @@ export default function EquipmentPartsPage() {
     </div>
   );
 }
-
-    

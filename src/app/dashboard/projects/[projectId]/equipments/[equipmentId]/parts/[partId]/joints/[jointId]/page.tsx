@@ -16,12 +16,14 @@ export default function JointDetailPage() {
   const firestore = useFirestore();
 
   const jointDocRef = useMemoFirebase(() => 
-    firestore 
+    (firestore && projectId && equipmentId && partId && jointId)
       ? doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints', jointId) 
       : null
   , [firestore, projectId, equipmentId, partId, jointId]);
 
-  const { data: joint, isLoading } = useDoc<Joint>(jointDocRef);
+  const { data: joint, isLoading: isJointLoading } = useDoc<Joint>(jointDocRef);
+
+  const isLoading = !projectId || !equipmentId || !partId || !jointId || isJointLoading;
 
   if (isLoading) {
     return (
@@ -79,5 +81,3 @@ export default function JointDetailPage() {
     </div>
   );
 }
-
-    
