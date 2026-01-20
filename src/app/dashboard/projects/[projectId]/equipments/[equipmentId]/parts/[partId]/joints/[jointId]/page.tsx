@@ -8,12 +8,15 @@ import { JointForm } from './_components/joint-form';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { Joint } from '@/lib/types';
+import { useSidebar } from '@/components/ui/sidebar';
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 
 
 export default function JointDetailPage() {
   const params = useParams<{ projectId: string, equipmentId: string; partId: string; jointId: string }>();
   const { projectId, equipmentId, partId, jointId } = params;
   const firestore = useFirestore();
+  const { state: sidebarState, toggleSidebar } = useSidebar();
 
   const jointDocRef = useMemoFirebase(() => 
     (firestore && projectId && equipmentId && partId && jointId)
@@ -34,6 +37,7 @@ export default function JointDetailPage() {
                     <Skeleton className="mt-2 h-4 w-96" />
                 </div>
                 <div className="flex gap-2">
+                    <Skeleton className="h-10 w-10 hidden lg:block" />
                     <Skeleton className="h-10 w-44" />
                     <Skeleton className="h-10 w-24" />
                 </div>
@@ -65,7 +69,11 @@ export default function JointDetailPage() {
             Atualize as informações de soldagem e os resultados dos ensaios.
           </p>
         </div>
-        <div className="flex flex-shrink-0 gap-2">
+        <div className="flex flex-shrink-0 items-center gap-2">
+            <Button variant="outline" size="icon" onClick={toggleSidebar} className="hidden lg:inline-flex">
+              {sidebarState === 'expanded' ? <PanelLeftClose /> : <PanelLeftOpen />}
+              <span className="sr-only">Toggle Sidebar</span>
+            </Button>
             <AiRecommendationDialog joint={joint} />
             <Button variant="destructive" disabled>Deletar</Button>
         </div>
