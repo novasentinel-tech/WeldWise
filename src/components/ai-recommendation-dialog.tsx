@@ -22,15 +22,23 @@ type AIResult = {
   suggestedExperts: string;
 };
 
-export function AiRecommendationDialog({ joint }: { joint: Joint }) {
+interface AiRecommendationDialogProps {
+    joint: Joint;
+    children: React.ReactNode;
+}
+
+export function AiRecommendationDialog({ joint, children }: AiRecommendationDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [result, setResult] = useState<AIResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const formatDate = (date: Timestamp | null) => {
+  const formatDate = (date: Timestamp | null | undefined) => {
     if (!date) return 'N/A';
-    return date.toDate().toLocaleDateString();
+    if (date instanceof Timestamp) {
+        return date.toDate().toLocaleDateString();
+    }
+    return 'Data inválida';
   }
 
   const formatInspectionData = (j: Joint): string => {
@@ -38,11 +46,11 @@ export function AiRecommendationDialog({ joint }: { joint: Joint }) {
     data += `Overall Status: ${j.status}\n`;
     data += `Observations: ${j.observations}\n\n`;
     data += `NDT Results:\n`;
-    data += `- VA: ${j.va.status} on ${formatDate(j.va.date)}\n`;
-    data += `- EVS: ${j.evs.status} on ${formatDate(j.evs.date)}\n`;
-    data += `- LP: ${j.lp.status} on ${formatDate(j.lp.date)}\n`;
-    data += `- RX: ${j.rx.status} on ${formatDate(j.rx.date)}\n`;
-    data += `- US: ${j.us.status} on ${formatDate(j.us.date)}\n\n`;
+    data += `- VA: ${j.va?.status || 'N/A'} on ${formatDate(j.va?.date)}\n`;
+    data += `- EVS: ${j.evs?.status || 'N/A'} on ${formatDate(j.evs?.date)}\n`;
+    data += `- LP: ${j.lp?.status || 'N/A'} on ${formatDate(j.lp?.date)}\n`;
+    data += `- RX: ${j.rx?.status || 'N/A'} on ${formatDate(j.rx?.date)}\n`;
+    data += `- US: ${j.us?.status || 'N/A'} on ${formatDate(j.us?.date)}\n\n`;
     data += `Welding Process:\n`;
     data += `- Root: by ${j.rootStamp} on ${formatDate(j.rootDate)} (EPS: ${j.rootEPS})\n`;
     data += `- Filling: by ${j.fillingStamp} on ${formatDate(j.fillingDate)} (EPS: ${j.fillingEPS})\n`;
@@ -78,10 +86,7 @@ export function AiRecommendationDialog({ joint }: { joint: Joint }) {
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button variant="outline">
-          <Wand2 className="mr-2 h-4 w-4" />
-          Recomendações da IA
-        </Button>
+        {children}
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>

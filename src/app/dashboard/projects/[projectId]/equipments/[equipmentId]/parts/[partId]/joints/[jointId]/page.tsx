@@ -9,6 +9,8 @@ import { doc } from 'firebase/firestore';
 import type { Joint } from '@/lib/types';
 import { useSidebar } from '@/components/ui/sidebar';
 import { PanelLeftClose, PanelLeftOpen, Wand2 } from 'lucide-react';
+import { AiRecommendationDialog } from '@/components/ai-recommendation-dialog';
+import { DeleteJointDialog } from '@/components/delete-joint-dialog';
 
 
 export default function JointDetailPage() {
@@ -69,15 +71,23 @@ export default function JointDetailPage() {
           </p>
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
-            <Button variant="outline" disabled>
-              <Wand2 className="mr-2 h-4 w-4" />
-              Recomendações da IA
-            </Button>
+            <AiRecommendationDialog joint={joint}>
+                <Button variant="outline">
+                    <Wand2 className="mr-2 h-4 w-4" />
+                    Recomendações da IA
+                </Button>
+            </AiRecommendationDialog>
             <Button variant="outline" size="icon" onClick={toggleSidebar} className="hidden lg:inline-flex">
               {sidebarState === 'expanded' ? <PanelLeftClose /> : <PanelLeftOpen />}
               <span className="sr-only">Toggle Sidebar</span>
             </Button>
-            <Button variant="destructive" disabled>Deletar</Button>
+            <DeleteJointDialog
+                projectId={projectId as string}
+                equipmentId={equipmentId as string}
+                partId={partId as string}
+                jointId={jointId as string}
+                jointName={joint.name}
+            />
         </div>
       </div>
       
