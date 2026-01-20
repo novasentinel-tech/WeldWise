@@ -47,6 +47,26 @@
         "lastLogin"
       ]
     },
+    "Project": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Project",
+      "type": "object",
+      "description": "Represents a project which contains equipments.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Project entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the project."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
     "Equipment": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Equipment",
@@ -57,6 +77,10 @@
           "type": "string",
           "description": "Unique identifier for the Equipment entity."
         },
+        "projectId": {
+          "type": "string",
+          "description": "Reference to Project. (Relationship: Project 1:N Equipment)"
+        },
         "name": {
           "type": "string",
           "description": "Name of the equipment."
@@ -64,6 +88,7 @@
       },
       "required": [
         "id",
+        "projectId",
         "name"
       ]
     },
@@ -271,14 +296,34 @@
         }
       },
       {
-        "path": "/equipments/{equipmentId}",
+        "path": "/projects/{projectId}",
+        "definition": {
+          "entityName": "Project",
+          "schema": {
+            "$ref": "#/backend/entities/Project"
+          },
+          "description": "Stores project data. Top-level collection for organizing equipments.",
+          "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier for the project."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/projects/{projectId}/equipments/{equipmentId}",
         "definition": {
           "entityName": "Equipment",
           "schema": {
             "$ref": "#/backend/entities/Equipment"
           },
-          "description": "Stores equipment data. Top-level collection.",
+          "description": "Stores equipment data, nested under a project. Uses path-based ownership.",
           "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier for the project."
+            },
             {
               "name": "equipmentId",
               "description": "The unique identifier for the equipment."
@@ -287,7 +332,7 @@
         }
       },
       {
-        "path": "/equipments/{equipmentId}/parts/{partId}",
+        "path": "/projects/{projectId}/equipments/{equipmentId}/parts/{partId}",
         "definition": {
           "entityName": "Part",
           "schema": {
@@ -295,6 +340,10 @@
           },
           "description": "Stores part data, related to a specific equipment. Uses path-based ownership.",
           "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier for the project."
+            },
             {
               "name": "equipmentId",
               "description": "The unique identifier for the equipment."
@@ -307,7 +356,7 @@
         }
       },
       {
-        "path": "/equipments/{equipmentId}/parts/{partId}/joints/{jointId}",
+        "path": "/projects/{projectId}/equipments/{equipmentId}/parts/{partId}/joints/{jointId}",
         "definition": {
           "entityName": "Joint",
           "schema": {
@@ -315,6 +364,10 @@
           },
           "description": "Stores joint data, related to a specific part. Uses path-based ownership.",
           "params": [
+            {
+              "name": "projectId",
+              "description": "The unique identifier for the project."
+            },
             {
               "name": "equipmentId",
               "description": "The unique identifier for the equipment."
@@ -331,6 +384,8 @@
         }
       }
     ],
-    "reasoning": "Given the user's input indicating a large number of 'Joints' (+2000), it's important to optimize for scalability and query performance within Firestore. The proposed structure leverages hierarchical paths to maintain relationships between Equipment, Parts, and Joints, which are critical for the application's data model. To address the user's specific concern about the number of joints, we implement a design that supports efficient retrieval and management of this large dataset. By maintaining the Equipment -> Part -> Joint hierarchy, the data can be queried and filtered at each level, ensuring that the application can handle the scale effectively. Access control is based on path-based ownership.\n\n**Authorization Independence via Denormalization:** Authorization checks are simplified, as access is primarily determined by the path structure. For example, retrieving joints associated with a specific part is direct and doesn't require complex `get()` operations or permission checks. Although not explicitly specified, if collaborative access is required, a 'members' map could be added to the 'Equipment' document, and this map would need to be denormalized to the 'Part' and 'Joint' documents to ensure authorization independence.\n\n**QAPs (Rules are not Filters):** The proposed structure enables secure list operations through structural segregation. Each level of the hierarchy (Equipment, Part, Joint) is stored in its own collection or subcollection, which ensures that the security rules applied to each level are specific and efficient. List operations can be scoped to specific equipment or parts, and security rules can be written to ensure that only authorized users can access or modify the data. The data structure inherently supports the QAPs because the rules can precisely define which users can list documents at each level, preventing unauthorized access to the entire dataset."
+    "reasoning": "The data structure is updated to introduce a top-level 'projects' collection to satisfy the user's requirement for a 'PROJETO -> EQUIPAMENTO -> PEÇA -> JUNTA' hierarchy. This hierarchical structure is scalable and allows for efficient, targeted queries at each level (project, equipment, part, joint), which is essential for managing a large number of joints (+2000) as specified by the user. Each document in a subcollection contains the ID of its parent, ensuring relational integrity and simplifying authorization rules based on the document path."
   }
 }
+
+    

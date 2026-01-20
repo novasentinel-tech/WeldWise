@@ -25,6 +25,9 @@ export type JointStatus = 'APROVADO' | 'REJEITADO' | 'PENDENTE' | 'REPARADO' | '
 export interface Joint {
   id: string;
   name: string; // "Junta XXX"
+  projectId: string;
+  equipmentId: string;
+  partId: string;
 
   // Welding Process
   rootCR: string;
@@ -59,14 +62,21 @@ export interface Joint {
 export interface Part {
   id: string;
   name: string;
-  joints?: Joint[]; // This will be a subcollection, so it's optional on the Part document
+  projectId: string;
+  equipmentId: string;
 }
 
 // Equipment
 export interface Equipment {
   id: string;
   name: string;
-  parts?: Part[]; // This will be a subcollection, so it's optional on the Equipment document
+  projectId: string;
+}
+
+// Project
+export interface Project {
+    id: string;
+    name: string;
 }
 
 // This is the old user type, keeping for reference for login mapping
@@ -80,3 +90,5 @@ export interface User {
   role: 'Inspetor' | 'Supervisor' | 'Admin';
   lastLogin: string;
 }
+
+    

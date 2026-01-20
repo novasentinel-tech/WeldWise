@@ -34,7 +34,12 @@ const formSchema = z.object({
 
 type FormValues = z.infer<typeof formSchema>;
 
-export function AddEquipmentDialog({ children }: { children: React.ReactNode }) {
+interface AddEquipmentDialogProps {
+    children: React.ReactNode;
+    projectId: string;
+}
+
+export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
@@ -56,8 +61,8 @@ export function AddEquipmentDialog({ children }: { children: React.ReactNode }) 
       return;
     }
 
-    const equipmentsCol = collection(firestore, 'equipments');
-    addDocumentNonBlocking(equipmentsCol, { name: data.name });
+    const equipmentsCol = collection(firestore, 'projects', projectId, 'equipments');
+    addDocumentNonBlocking(equipmentsCol, { name: data.name, projectId });
 
     toast({
       title: 'Equipamento Adicionado!',
@@ -115,3 +120,5 @@ export function AddEquipmentDialog({ children }: { children: React.ReactNode }) 
     </Dialog>
   );
 }
+
+    

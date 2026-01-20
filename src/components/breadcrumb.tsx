@@ -8,8 +8,9 @@ import { cn } from '@/lib/utils';
 
 // Simplified breadcrumb name map
 const BREADCRUMB_NAME_MAP: Record<string, string> = {
-  dashboard: 'Equipamentos',
-  equipment: 'Equipamento',
+  dashboard: 'Projetos',
+  projects: 'Projeto',
+  equipments: 'Equipamento',
   parts: 'Peça',
   joints: 'Junta',
 };
@@ -63,3 +64,5 @@ export function Breadcrumbs() {
     </nav>
   );
 }
+
+    
