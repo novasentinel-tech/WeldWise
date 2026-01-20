@@ -313,7 +313,7 @@ export function JointForm({ joint, equipmentId, partId }: JointFormProps) {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
-                      name={`\'\'\'${ndt}Status\'\'\'' as 'vaStatus' | 'evsStatus' | 'lpStatus' | 'rxStatus' | 'usStatus'}
+                      name={`${ndt}Status` as 'vaStatus' | 'evsStatus' | 'lpStatus' | 'rxStatus' | 'usStatus'}
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>{labels[ndt]}: Status</FormLabel>
@@ -326,7 +326,7 @@ export function JointForm({ joint, equipmentId, partId }: JointFormProps) {
                     />
                      <FormField
                         control={form.control}
-                        name={`\'\'\'${ndt}Date\'\'\'' as 'vaDate' | 'evsDate' | 'lpDate' | 'rxDate' | 'usDate'}
+                        name={`${ndt}Date` as 'vaDate' | 'evsDate' | 'lpDate' | 'rxDate' | 'usDate'}
                         render={({ field }) => (
                           <FormItem className="flex flex-col">
                             <FormLabel>Data</FormLabel>
