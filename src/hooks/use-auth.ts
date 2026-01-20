@@ -44,7 +44,6 @@ export const useAuth = () => {
         router.push('/dashboard');
         return true;
       } catch (error) {
-        console.error('Firebase login error:', error);
         return false;
       }
     },

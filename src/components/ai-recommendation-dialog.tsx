@@ -14,6 +14,7 @@ import { Wand2, Loader2, ServerCrash } from 'lucide-react';
 import { inspectionActionRecommendations } from '@/ai/flows/inspection-action-recommendations';
 import type { Joint } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { Timestamp } from 'firebase/firestore';
 
 type AIResult = {
   summary: string;
@@ -27,20 +28,25 @@ export function AiRecommendationDialog({ joint }: { joint: Joint }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const formatDate = (date: Timestamp | null) => {
+    if (!date) return 'N/A';
+    return date.toDate().toLocaleDateString();
+  }
+
   const formatInspectionData = (j: Joint): string => {
     let data = `Joint: ${j.name}\n`;
     data += `Overall Status: ${j.status}\n`;
     data += `Observations: ${j.observations}\n\n`;
     data += `NDT Results:\n`;
-    data += `- VA: ${j.va.status} on ${j.va.date || 'N/A'}\n`;
-    data += `- EVS: ${j.evs.status} on ${j.evs.date || 'N/A'}\n`;
-    data += `- LP: ${j.lp.status} on ${j.lp.date || 'N/A'}\n`;
-    data += `- RX: ${j.rx.status} on ${j.rx.date || 'N/A'}\n`;
-    data += `- US: ${j.us.status} on ${j.us.date || 'N/A'}\n\n`;
+    data += `- VA: ${j.va.status} on ${formatDate(j.va.date)}\n`;
+    data += `- EVS: ${j.evs.status} on ${formatDate(j.evs.date)}\n`;
+    data += `- LP: ${j.lp.status} on ${formatDate(j.lp.date)}\n`;
+    data += `- RX: ${j.rx.status} on ${formatDate(j.rx.date)}\n`;
+    data += `- US: ${j.us.status} on ${formatDate(j.us.date)}\n\n`;
     data += `Welding Process:\n`;
-    data += `- Root: by ${j.rootStamp} on ${j.rootDate} (EPS: ${j.rootEPS})\n`;
-    data += `- Filling: by ${j.fillingStamp} on ${j.fillingDate} (EPS: ${j.fillingEPS})\n`;
-    data += `- Finishing: by ${j.finishingStamp} on ${j.finishingDate} (EPS: ${j.finishingEPS})\n`;
+    data += `- Root: by ${j.rootStamp} on ${formatDate(j.rootDate)} (EPS: ${j.rootEPS})\n`;
+    data += `- Filling: by ${j.fillingStamp} on ${formatDate(j.fillingDate)} (EPS: ${j.fillingEPS})\n`;
+    data += `- Finishing: by ${j.finishingStamp} on ${formatDate(j.finishingDate)} (EPS: ${j.finishingEPS})\n`;
     return data;
   };
 

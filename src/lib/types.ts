@@ -1,3 +1,5 @@
+import type { Timestamp } from 'firebase/firestore';
+
 // UserProfile to be stored in Firestore
 export interface UserProfile {
   id: string; // UID from Firebase Auth
@@ -6,19 +8,19 @@ export interface UserProfile {
   email: string;
   department: string;
   role: 'Inspetor' | 'Supervisor' | 'Admin';
-  lastLogin: string;
+  lastLogin: Timestamp;
 }
 
 // NDT Report (Non-Destructive Testing)
-export type NDTStatus = 'Aprovado' | 'Reprovado' | 'Pendente';
+export type NDTStatus = 'Aprovado' | 'Reprovado' | 'Pendente' | '';
 
 export interface NDTReport {
   status: NDTStatus;
-  date: string; // format: YYYY-MM-DD
+  date: Timestamp | null;
 }
 
 // Weld Joint
-export type JointStatus = 'APROVADO' | 'REJEITADO' | 'PENDENTE' | 'REPARADO';
+export type JointStatus = 'APROVADO' | 'REJEITADO' | 'PENDENTE' | 'REPARADO' | '';
 
 export interface Joint {
   id: string;
@@ -33,9 +35,9 @@ export interface Joint {
   fillingStamp: string;
   finishingStamp: string;
 
-  rootDate: string;
-  fillingDate: string;
-  finishingDate: string;
+  rootDate: Timestamp | null;
+  fillingDate: Timestamp | null;
+  finishingDate: Timestamp | null;
 
   rootEPS: string;
   fillingEPS: string;
