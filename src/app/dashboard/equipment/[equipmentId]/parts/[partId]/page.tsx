@@ -1,0 +1,119 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { equipments } from '@/lib/data';
+import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit } from 'lucide-react';
+import type { JointStatus } from '@/lib/types';
+
+function StatusBadge({ status }: { status: JointStatus }) {
+  const statusConfig = {
+    APROVADO: {
+      variant: 'default',
+      icon: CheckCircle,
+      text: 'Aprovado',
+      className: 'bg-green-600 hover:bg-green-700 text-white',
+    },
+    REJEITADO: {
+      variant: 'destructive',
+      icon: AlertTriangle,
+      text: 'Rejeitado',
+    },
+    PENDENTE: {
+      variant: 'secondary',
+      icon: Clock,
+      text: 'Pendente',
+    },
+    REPARADO: {
+      variant: 'outline',
+      icon: Wrench,
+      text: 'Reparado',
+      className: 'border-yellow-500/80 text-yellow-600 bg-yellow-500/10 hover:bg-yellow-500/20',
+    },
+  } as const;
+
+  const config = statusConfig[status];
+
+  return (
+    <Badge variant={config.variant} className={`gap-2 ${config.className || ''}`}>
+      <config.icon className="h-3.5 w-3.5" />
+      <span>{config.text}</span>
+    </Badge>
+  );
+}
+
+export default function PartJointsPage({
+  params,
+}: {
+  params: { equipmentId: string; partId: string };
+}) {
+  const equipment = equipments.find((e) => e.id === params.equipmentId);
+  const part = equipment?.parts.find((p) => p.id === params.partId);
+
+  if (!equipment || !part) {
+    notFound();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Juntas de {part.name}</h1>
+          <p className="text-muted-foreground">
+            Visualize e edite os detalhes de cada junta de solda.
+          </p>
+        </div>
+        <Button disabled>+ Nova Junta</Button>
+      </div>
+      
+       {part.joints.length > 0 ? (
+        <div className="space-y-4">
+          {part.joints.map((joint) => (
+            <Card key={joint.id}>
+              <div className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-4">
+                  <Unplug className="h-6 w-6 flex-shrink-0 text-muted-foreground" />
+                  <div>
+                    <h3 className="font-semibold">{joint.name}</h3>
+                    <p className="text-sm text-muted-foreground truncate max-w-xs">
+                      {joint.observations || "Nenhuma observação."}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex w-full sm:w-auto flex-shrink-0 items-center justify-between sm:justify-end gap-4">
+                  <StatusBadge status={joint.status} />
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href={`/dashboard/equipment/${equipment.id}/parts/${part.id}/joints/${joint.id}`}>
+                      <Edit className="mr-2 h-4 w-4" />
+                      Editar
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+        ) : (
+         <Card className="flex flex-col items-center justify-center p-10 text-center">
+            <CardHeader>
+                <div className="mx-auto rounded-full bg-secondary p-4">
+                    <Unplug className="h-12 w-12 text-muted-foreground" />
+                </div>
+                <CardTitle className="mt-4">Nenhuma junta encontrada</CardTitle>
+                <CardDescription>Esta peça ainda não possui juntas cadastradas.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                 <Button disabled>+ Adicionar Primeira Junta</Button>
+            </CardContent>
+        </Card>
+       )}
+    </div>
+  );
+}
