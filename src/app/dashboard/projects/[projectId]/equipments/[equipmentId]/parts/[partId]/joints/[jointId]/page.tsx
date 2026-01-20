@@ -23,7 +23,7 @@ export default function JointDetailPage() {
 
   const { data: joint, isLoading: isJointLoading } = useDoc<Joint>(jointDocRef);
 
-  const isLoading = !projectId || !equipmentId || !partId || !jointId || isJointLoading;
+  const isLoading = !params || isJointLoading;
 
   if (isLoading) {
     return (
@@ -73,9 +73,9 @@ export default function JointDetailPage() {
       
       <JointForm 
         joint={joint}
-        projectId={projectId}
-        equipmentId={equipmentId}
-        partId={partId}
+        projectId={projectId as string}
+        equipmentId={equipmentId as string}
+        partId={partId as string}
        />
 
     </div>

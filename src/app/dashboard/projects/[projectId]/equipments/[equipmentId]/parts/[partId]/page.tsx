@@ -43,7 +43,7 @@ function StatusBadge({ status }: { status: JointStatus }) {
     },
   } as const;
 
-  const config = status ? statusConfig[status] : statusConfig['PENDENTE'];
+  const config = status && statusConfig[status] ? statusConfig[status] : statusConfig['PENDENTE'];
 
   return (
     <Badge variant={config.variant} className={`gap-2 ${config.className || ''}`}>
@@ -52,6 +52,86 @@ function StatusBadge({ status }: { status: JointStatus }) {
     </Badge>
   );
 }
+
+function JointsList({ projectId, equipmentId, partId }: { projectId: string; equipmentId: string; partId: string; }) {
+  const firestore = useFirestore();
+  const jointsQuery = useMemoFirebase(() =>
+    query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints'))
+  , [firestore, projectId, equipmentId, partId]);
+  
+  const { data: joints, isLoading: isLoadingJoints } = useCollection<Joint>(jointsQuery);
+
+  if (isLoadingJoints) {
+     return (
+      <div className="space-y-4">
+        {[...Array(3)].map((_, i) =>
+            <Card key={i} className="p-6">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <Skeleton className="h-6 w-6" />
+                        <div>
+                            <Skeleton className="h-6 w-24" />
+                            <Skeleton className="mt-1 h-4 w-48" />
+                        </div>
+                    </div>
+                      <div className="flex items-center gap-4">
+                        <Skeleton className="h-6 w-28 rounded-full" />
+                        <Skeleton className="h-9 w-24" />
+                    </div>
+                </div>
+            </Card>
+        )}
+      </div>
+    );
+  }
+
+  if (joints && joints.length > 0) {
+    return (
+      <div className="space-y-4">
+        {joints.map((joint) => (
+          <Card key={joint.id}>
+            <div className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-4">
+                <Unplug className="h-6 w-6 flex-shrink-0 text-muted-foreground" />
+                <div>
+                  <h3 className="font-semibold">{joint.name}</h3>
+                  <p className="text-sm text-muted-foreground truncate max-w-xs">
+                    {joint.observations || "Nenhuma observação."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex w-full sm:w-auto flex-shrink-0 items-center justify-between sm:justify-end gap-4">
+                <StatusBadge status={joint.status} />
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}/parts/${partId}/joints/${joint.id}`}>
+                    <Edit className="mr-2 h-4 w-4" />
+                    Editar
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <Card className="flex flex-col items-center justify-center p-10 text-center">
+      <CardHeader>
+          <div className="mx-auto rounded-full bg-secondary p-4">
+              <Unplug className="h-12 w-12 text-muted-foreground" />
+          </div>
+          <CardTitle className="mt-4">Nenhuma junta encontrada</CardTitle>
+          <CardDescription>Esta peça ainda não possui juntas cadastradas.</CardDescription>
+      </CardHeader>
+      <CardContent>
+            <Button disabled>+ Adicionar Primeira Junta</Button>
+      </CardContent>
+    </Card>
+  );
+}
+
 
 export default function PartJointsPage() {
   const params = useParams<{ projectId: string, equipmentId: string; partId: string }>();
@@ -62,16 +142,9 @@ export default function PartJointsPage() {
     (firestore && projectId && equipmentId && partId) ? doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId) : null
   , [firestore, projectId, equipmentId, partId]);
 
-  const jointsQuery = useMemoFirebase(() =>
-    (firestore && projectId && equipmentId && partId) ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints')) : null
-  , [firestore, projectId, equipmentId, partId]);
-
   const { data: part, isLoading: isLoadingPart } = useDoc<Part>(partDocRef);
-  const { data: joints, isLoading: isLoadingJoints } = useCollection<Joint>(jointsQuery);
   
-  const isLoading = !projectId || !equipmentId || !partId || isLoadingPart || isLoadingJoints;
-
-  if (isLoading) {
+  if (isLoadingPart || !projectId || !equipmentId || !partId) {
      return (
         <div className="space-y-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -82,23 +155,8 @@ export default function PartJointsPage() {
                 <Skeleton className="h-10 w-28" />
             </div>
             <div className="space-y-4">
-                {[...Array(3)].map((_, i) =>
-                    <Card key={i} className="p-6">
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                           <div className="flex items-center gap-4">
-                                <Skeleton className="h-6 w-6" />
-                                <div>
-                                    <Skeleton className="h-6 w-24" />
-                                    <Skeleton className="mt-1 h-4 w-48" />
-                                </div>
-                            </div>
-                             <div className="flex items-center gap-4">
-                                <Skeleton className="h-6 w-28 rounded-full" />
-                                <Skeleton className="h-9 w-24" />
-                            </div>
-                        </div>
-                    </Card>
-                )}
+              <Skeleton className="h-40 w-full" />
+              <Skeleton className="h-40 w-full" />
             </div>
         </div>
     );
@@ -120,47 +178,7 @@ export default function PartJointsPage() {
         <Button disabled>+ Nova Junta</Button>
       </div>
       
-       {joints && joints.length > 0 ? (
-        <div className="space-y-4">
-          {joints.map((joint) => (
-            <Card key={joint.id}>
-              <div className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-4">
-                  <Unplug className="h-6 w-6 flex-shrink-0 text-muted-foreground" />
-                  <div>
-                    <h3 className="font-semibold">{joint.name}</h3>
-                    <p className="text-sm text-muted-foreground truncate max-w-xs">
-                      {joint.observations || "Nenhuma observação."}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex w-full sm:w-auto flex-shrink-0 items-center justify-between sm:justify-end gap-4">
-                  <StatusBadge status={joint.status} />
-                  <Button variant="outline" size="sm" asChild>
-                    <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}/parts/${partId}/joints/${joint.id}`}>
-                      <Edit className="mr-2 h-4 w-4" />
-                      Editar
-                    </Link>
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-        ) : (
-         <Card className="flex flex-col items-center justify-center p-10 text-center">
-            <CardHeader>
-                <div className="mx-auto rounded-full bg-secondary p-4">
-                    <Unplug className="h-12 w-12 text-muted-foreground" />
-                </div>
-                <CardTitle className="mt-4">Nenhuma junta encontrada</CardTitle>
-                <CardDescription>Esta peça ainda não possui juntas cadastradas.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                 <Button disabled>+ Adicionar Primeira Junta</Button>
-            </CardContent>
-        </Card>
-       )}
+       <JointsList projectId={projectId} equipmentId={equipmentId} partId={partId} />
     </div>
   );
 }
