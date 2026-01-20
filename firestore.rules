@@ -4,18 +4,19 @@
  * ## Core Philosophy
  * This ruleset establishes a security model with two distinct zones:
  * 1.  **Private User Data**: The `/users/{userId}` collection is strictly private. All documents and subcollections are accessible only by the owning user, enforcing a strong user-ownership model.
- * 2.  **Collaborative Inspection Data**: The `/projects` collection and all its subcollections (`equipments`, `parts`, `joints`) are treated as a collaborative workspace. Any authenticated user (e.g., an inspector) can read, create, update, and delete this data. This approach is designed for teams where multiple inspectors work on shared projects, equipment, and inspection records, prioritizing flexibility and ease of contribution during the prototyping phase.
+ * 2.  **Collaborative Inspection Data**: The `/projects` collection and its subcollections are collaborative. However, broad, system-wide queries for the main dashboard are restricted to 'Admin' roles. This protects against performance issues while allowing inspectors to perform their daily tasks.
  *
  * ## Data Structure
- * - `/users/{userId}`: Contains private user profile information.
+ * - `/users/{userId}`: Contains private user profile information, including a `role` field.
  * - `/projects/{projectId}`: Top-level collection for all projects.
  *   - `.../equipments/{equipmentId}`: Subcollection for equipment within a project.
- *     - `.../parts/{partId}`: Subcollection for parts belonging to an equipment.
- *       - `.../joints/{jointId}`: Subcollection for weld joints belonging to a part.
+ *     - `.../parts/{partId}`: Subcollection for parts of an equipment.
+ *       - `.../joints/{jointId}`: Subcollection for weld joints of a part.
  *
  * ## Key Security Decisions
+ * - **Admin-only Dashboard**: The collection group query on `joints` (used by the "Visão Geral" dashboard) is restricted to users whose profile document in `/users` has `role == 'Admin'`.
+ * - **Authenticated Access for Item-level operations**: Any signed-in user can read, create, update, and delete individual projects, equipment, parts, and joints.
  * - **No User Enumeration**: Listing documents in the top-level `/users` collection is explicitly forbidden.
- * - **Authenticated Access for Shared Data**: All operations on the `/projects` data tree require the user to be signed in.
  * - **Default Secure**: Any path not explicitly matched is inaccessible.
  */
 rules_version = '2';
@@ -34,6 +35,11 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      // Check if the user is signed in and their user profile document has the 'Admin' role.
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+    }
+
     // ------------------------------------------------------------------------
     // Collection Rules
     // ------------------------------------------------------------------------
@@ -46,11 +52,12 @@ service cloud.firestore {
       allow delete: if isOwner(userId) && resource != null;
     }
 
-    // This single rule governs all access to the 'joints' collection group.
-    // It allows any authenticated user to read and write to any document in any
-    // 'joints' collection. This is required for the main dashboard's collection group query.
+    // This rule governs all access to the 'joints' collection group.
+    // It allows Admins to perform list operations (for the dashboard)
+    // and any signed-in user to access individual joints.
     match /{path=**}/joints/{jointId} {
-      allow read, write: if isSignedIn();
+      allow list: if isAdmin();
+      allow get, write: if isSignedIn();
     }
     
     // This rule provides access to the new, project-based data structure.
@@ -67,8 +74,8 @@ service cloud.firestore {
     }
 
     // This rule provides backward compatibility for the old data structure
-    // that might still exist in Firestore, allowing the collection group query
-    // for the dashboard to successfully inspect all `joints` collections.
+    // that might still exist in Firestore. The collection group rule for joints
+    // will take precedence for any paths ending in /joints/{jointId}.
     match /equipments/{equipmentId} {
       allow read, write: if isSignedIn();
 

@@ -2,11 +2,12 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useAuth } from '@/hooks/use-auth';
 import { collection, collectionGroup, query, where } from 'firebase/firestore';
 import type { Joint, Project } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AlertTriangle, CheckCircle, Clock, Wrench, Unplug, HardHat, FolderKanban } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Clock, Wrench, Unplug, HardHat, FolderKanban, ShieldAlert } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import {
   Select,
@@ -48,6 +49,7 @@ function DashboardContent({ projectId }: { projectId: string | null }) {
 
   const jointsQuery = useMemoFirebase(() => {
     if (!firestore || !projectId) return null;
+    // This collection group query requires a specific Firestore index and security rules.
     return query(collectionGroup(firestore, 'joints'), where('projectId', '==', projectId));
   }, [firestore, projectId]);
 
@@ -128,6 +130,7 @@ function DashboardContent({ projectId }: { projectId: string | null }) {
 }
 
 export default function OverviewPage() {
+    const { user, loading: isAuthLoading } = useAuth();
     const firestore = useFirestore();
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
@@ -143,6 +146,43 @@ export default function OverviewPage() {
         }
     }, [projects, selectedProjectId]);
 
+    const isLoading = isAuthLoading || isLoadingProjects;
+    
+    if (isLoading) {
+        return (
+             <div className="space-y-6">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <Skeleton className="h-8 w-64" />
+                        <Skeleton className="mt-2 h-4 w-80" />
+                    </div>
+                    <Skeleton className="h-10 w-full md:w-64" />
+                </div>
+                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+                    {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-28 w-full" />)}
+                 </div>
+                 <Skeleton className="h-96 w-full" />
+            </div>
+        )
+    }
+
+    // For non-admin users, show a restricted access message.
+    if (user?.role !== 'Admin') {
+        return (
+            <Card className="flex flex-col items-center justify-center p-10 text-center">
+                <CardHeader>
+                    <div className="mx-auto rounded-full bg-destructive/10 p-4">
+                        <ShieldAlert className="h-12 w-12 text-destructive" />
+                    </div>
+                    <CardTitle className="mt-4">Acesso Restrito</CardTitle>
+                    <CardDescription>
+                        Esta página de Visão Geral só pode ser acessada por Administradores.
+                    </CardDescription>
+                </CardHeader>
+            </Card>
+        )
+    }
+
     return (
         <div className="space-y-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -152,27 +192,23 @@ export default function OverviewPage() {
                         Selecione um projeto para ver um resumo do status de suas juntas de solda.
                     </p>
                 </div>
-                {isLoadingProjects ? (
-                    <Skeleton className="h-10 w-full md:w-64" />
-                ) : (
-                    projects && projects.length > 0 ? (
-                         <Select onValueChange={setSelectedProjectId} value={selectedProjectId ?? undefined}>
-                            <SelectTrigger className="w-full md:w-64">
-                                <SelectValue placeholder="Selecione um projeto..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {projects.map((project) => (
-                                    <SelectItem key={project.id} value={project.id}>
-                                        {project.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    ) : null
-                )}
+                {projects && projects.length > 0 ? (
+                    <Select onValueChange={setSelectedProjectId} value={selectedProjectId ?? undefined}>
+                        <SelectTrigger className="w-full md:w-64">
+                            <SelectValue placeholder="Selecione um projeto..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {projects.map((project) => (
+                                <SelectItem key={project.id} value={project.id}>
+                                    {project.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                ) : null}
             </div>
 
-            {!isLoadingProjects && projects && projects.length === 0 ? (
+            {!projects || projects.length === 0 ? (
                 <Card className="flex flex-col items-center justify-center p-10 text-center">
                     <CardHeader>
                         <div className="mx-auto rounded-full bg-secondary p-4">
