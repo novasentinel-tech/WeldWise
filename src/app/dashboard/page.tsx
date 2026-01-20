@@ -1,162 +1,133 @@
-'use client'; 
+'use client';
 
-import Link from 'next/link';
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-  CardFooter,
-  CardContent,
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
-import { FolderKanban, FileUp, FileDown, AlertTriangle } from 'lucide-react';
+import { useMemo } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
-import type { Project } from '@/lib/types';
-import { AddProjectDialog } from '@/components/add-project-dialog';
+import { collectionGroup, query } from 'firebase/firestore';
+import type { Joint, JointStatus } from '@/lib/types';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { AlertTriangle, CheckCircle, Clock, Wrench, Unplug, HardHat } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-export default function DashboardPage() {
-  const firestore = useFirestore();
-
-  const projectsQuery = useMemoFirebase(() => 
-    firestore ? query(collection(firestore, 'projects')) : null
-  , [firestore]);
-
-  const { data: projects, isLoading, error } = useCollection<Project>(projectsQuery);
-  
-  if (isLoading) {
+function KpiCard({ title, value, icon: Icon, isLoading }: { title: string, value: number, icon: React.ElementType, isLoading: boolean }) {
     return (
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <Skeleton className="h-8 w-48" />
-            <Skeleton className="mt-2 h-4 w-72" />
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Skeleton className="h-10 w-40" />
-            <Skeleton className="h-10 w-36" />
-            <Skeleton className="h-10 w-44" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {[...Array(3)].map((_, i) => (
-             <Card key={i}>
-                <CardHeader>
-                    <div className="flex items-center gap-3">
-                        <Skeleton className="h-8 w-8" />
-                        <div>
-                            <Skeleton className="h-6 w-32" />
-                            <Skeleton className="mt-1 h-4 w-24" />
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent><Skeleton className="h-10 w-full" /></CardContent>
-                <CardFooter className="flex justify-end gap-2">
-                    <Skeleton className="h-9 w-24" />
-                    <Skeleton className="h-9 w-20" />
-                </CardFooter>
-            </Card>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-        <Card className="flex flex-col items-center justify-center p-10 text-center">
-            <CardHeader>
-                <div className="mx-auto rounded-full bg-destructive/10 p-4">
-                    <AlertTriangle className="h-12 w-12 text-destructive" />
-                </div>
-                <CardTitle className="mt-4">Erro ao carregar dados</CardTitle>
-                <CardDescription>{error.message}</CardDescription>
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">{title}</CardTitle>
+                <Icon className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
+            <CardContent>
+                {isLoading ? (
+                    <Skeleton className="h-8 w-20" />
+                ) : (
+                    <div className="text-2xl font-bold">{value}</div>
+                )}
+            </CardContent>
         </Card>
-    )
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Projetos</h1>
-          <p className="text-muted-foreground">
-            Gerencie os projetos e seus equipamentos.
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-            <Button variant="outline" disabled>
-                <FileUp className="mr-2" />
-                Importar de Excel
-            </Button>
-            <Button variant="outline" disabled>
-                <FileDown className="mr-2" />
-                Exportar Dados
-            </Button>
-            <AddProjectDialog>
-              <Button>+ Novo Projeto</Button>
-            </AddProjectDialog>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {projects && projects.length > 0 ? (
-            projects.map((project) => {
-            return (
-                <Card key={project.id}>
-                <CardHeader>
-                    <div className="flex items-start justify-between">
-                        <div className="flex items-center gap-3">
-                            <FolderKanban className="h-8 w-8 text-muted-foreground" />
-                            <div>
-                                <CardTitle>{project.name}</CardTitle>
-                                <CardDescription>ID: {project.id}</CardDescription>
-                            </div>
-                        </div>
-                    </div>
-                </CardHeader>
-                <CardContent>
-                    <p className="text-sm text-muted-foreground">
-                        Visualize os equipamentos e peças para este projeto.
-                    </p>
-                </CardContent>
-                <CardFooter className="flex justify-end gap-2">
-                    <Button variant="outline" size="sm" asChild>
-                        <Link href={`/dashboard/projects/${project.id}`}>
-                            Ver Equipamentos
-                        </Link>
-                    </Button>
-                    <Button size="sm" disabled>
-                        Editar
-                    </Button>
-                </CardFooter>
-                </Card>
-            );
-            })
-        ) : (
-             <Card className="md:col-span-2 lg:col-span-3 flex flex-col items-center justify-center p-10 text-center">
-                <CardHeader>
-                    <div className="mx-auto rounded-full bg-secondary p-4">
-                        <FolderKanban className="h-12 w-12 text-muted-foreground" />
-                    </div>
-                    <CardTitle className="mt-4">Nenhum projeto encontrado</CardTitle>
-                    <CardDescription>
-                       Comece adicionando seu primeiro projeto para gerenciar os equipamentos.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <AddProjectDialog>
-                      <Button>+ Adicionar Primeiro Projeto</Button>
-                    </AddProjectDialog>
-                </CardContent>
-            </Card>
-        )}
-      </div>
-    </div>
-  );
+    );
 }
 
-    
+const statusConfig: Record<string, { text: string; icon: React.ElementType, color: string }> = {
+    APROVADO: { text: 'Aprovadas', icon: CheckCircle, color: "hsl(var(--chart-2))" },
+    REJEITADO: { text: 'Rejeitadas', icon: AlertTriangle, color: "hsl(var(--destructive))" },
+    PENDENTE: { text: 'Pendentes', icon: Clock, color: "hsl(var(--chart-4))" },
+    REPARADO: { text: 'Reparadas', icon: Wrench, color: "hsl(var(--chart-3))" },
+    '': { text: 'Sem Status', icon: Unplug, color: "hsl(var(--muted-foreground))" }
+};
+
+export default function OverviewPage() {
+    const firestore = useFirestore();
+
+    const jointsQuery = useMemoFirebase(() =>
+        firestore ? query(collectionGroup(firestore, 'joints')) : null
+    , [firestore]);
+
+    const { data: joints, isLoading } = useCollection<Joint>(jointsQuery);
+
+    const stats = useMemo(() => {
+        if (!joints) {
+            return {
+                total: 0,
+                APROVADO: 0,
+                REJEITADO: 0,
+                PENDENTE: 0,
+                REPARADO: 0,
+            };
+        }
+
+        const byStatus = joints.reduce((acc, joint) => {
+            const status = joint.status || 'PENDENTE';
+            if (!acc[status]) {
+                acc[status] = 0;
+            }
+            acc[status]++;
+            return acc;
+        }, {} as Record<string, number>);
+
+        return {
+            total: joints.length,
+            APROVADO: byStatus['APROVADO'] || 0,
+            REJEITADO: byStatus['REJEITADO'] || 0,
+            PENDENTE: byStatus['PENDENTE'] || 0,
+            REPARADO: byStatus['REPARADO'] || 0,
+        };
+    }, [joints]);
+
+
+    const chartData = useMemo(() => [
+        { name: 'Aprovadas', value: stats.APROVADO, fill: statusConfig.APROVADO.color },
+        { name: 'Rejeitadas', value: stats.REJEITADO, fill: statusConfig.REJEITADO.color },
+        { name: 'Pendentes', value: stats.PENDENTE, fill: statusConfig.PENDENTE.color },
+        { name: 'Reparadas', value: stats.REPARADO, fill: statusConfig.REPARADO.color },
+    ], [stats]);
+
+    return (
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-2xl font-bold tracking-tight">Visão Geral</h1>
+                <p className="text-muted-foreground">
+                    Um resumo do status de todas as juntas de solda do sistema.
+                </p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+                <KpiCard title="Total de Juntas" value={stats.total} icon={HardHat} isLoading={isLoading} />
+                <KpiCard title={statusConfig.APROVADO.text} value={stats.APROVADO} icon={statusConfig.APROVADO.icon} isLoading={isLoading} />
+                <KpiCard title={statusConfig.REJEITADO.text} value={stats.REJEITADO} icon={statusConfig.REJEITADO.icon} isLoading={isLoading} />
+                <KpiCard title={statusConfig.PENDENTE.text} value={stats.PENDENTE} icon={statusConfig.PENDENTE.icon} isLoading={isLoading} />
+                <KpiCard title={statusConfig.REPARADO.text} value={stats.REPARADO} icon={statusConfig.REPARADO.icon} isLoading={isLoading} />
+            </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Distribuição de Status das Juntas</CardTitle>
+                    <CardDescription>Visualização da quantidade de juntas por cada status.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <div className="h-80 w-full">
+                        {isLoading ? (
+                            <Skeleton className="h-full w-full" />
+                        ) : (
+                           <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={chartData} margin={{ top: 5, right: 20, left: -10, bottom: 5 }}>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                    <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                                    <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+                                    <Tooltip
+                                        cursor={{ fill: 'hsl(var(--muted))' }}
+                                        contentStyle={{
+                                            backgroundColor: 'hsl(var(--background))',
+                                            borderColor: 'hsl(var(--border))',
+                                            borderRadius: 'var(--radius)',
+                                        }}
+                                    />
+                                    <Bar dataKey="value" radius={[4, 4, 0, 0]} />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        )}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    )
+}

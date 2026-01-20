@@ -28,7 +28,7 @@ import {
 
 import { useAuth } from '@/hooks/use-auth';
 import { Icons } from '@/components/icons';
-import { FolderKanban, LogOut, Settings, Users } from 'lucide-react';
+import { FolderKanban, LogOut, Settings, Users, LayoutDashboard } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Breadcrumbs } from '@/components/breadcrumb';
 
@@ -74,7 +74,13 @@ export default function DashboardLayout({
         <SidebarContent>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard" isActive={pathname === '/dashboard'} tooltip="Projetos">
+              <SidebarMenuButton href="/dashboard" isActive={pathname === '/dashboard'} tooltip="Visão Geral">
+                <LayoutDashboard />
+                <span>Visão Geral</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton href="/dashboard/projects" isActive={pathname.startsWith('/dashboard/projects')} tooltip="Projetos">
                 <FolderKanban />
                 <span>Projetos</span>
               </SidebarMenuButton>
@@ -131,5 +137,3 @@ export default function DashboardLayout({
     </SidebarProvider>
   );
 }
-
-    

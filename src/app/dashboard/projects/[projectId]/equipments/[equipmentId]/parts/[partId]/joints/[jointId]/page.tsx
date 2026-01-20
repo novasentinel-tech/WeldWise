@@ -2,7 +2,6 @@
 
 import { notFound, useParams } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AiRecommendationDialog } from '@/components/ai-recommendation-dialog';
 import { Button } from '@/components/ui/button';
 import { JointForm } from './_components/joint-form';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
@@ -38,7 +37,6 @@ export default function JointDetailPage() {
                 </div>
                 <div className="flex gap-2">
                     <Skeleton className="h-10 w-10 hidden lg:block" />
-                    <Skeleton className="h-10 w-44" />
                     <Skeleton className="h-10 w-24" />
                 </div>
             </div>
@@ -74,7 +72,6 @@ export default function JointDetailPage() {
               {sidebarState === 'expanded' ? <PanelLeftClose /> : <PanelLeftOpen />}
               <span className="sr-only">Toggle Sidebar</span>
             </Button>
-            <AiRecommendationDialog joint={joint} />
             <Button variant="destructive" disabled>Deletar</Button>
         </div>
       </div>

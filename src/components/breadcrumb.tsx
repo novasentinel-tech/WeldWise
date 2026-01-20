@@ -6,10 +6,9 @@ import { Fragment } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-// Simplified breadcrumb name map
 const BREADCRUMB_NAME_MAP: Record<string, string> = {
-  dashboard: 'Projetos',
-  projects: 'Projeto',
+  dashboard: 'Visão Geral',
+  projects: 'Projetos',
   equipments: 'Equipamento',
   parts: 'Peça',
   joints: 'Junta',
@@ -20,13 +19,12 @@ export function Breadcrumbs() {
   const pathname = usePathname();
   const segments = pathname.split('/').filter(Boolean);
 
-  if (segments.length <= 1) {
-    return null; // Don't show on root dashboard
+  if (pathname === '/dashboard') {
+    return null; 
   }
-
-   const breadcrumbItems = segments
+  
+  const breadcrumbItems = segments
     .map((segment, index) => {
-      // This is a heuristic to check if a segment is likely a Firestore ID
       const isLikelyId = segment.length > 15 && /^[a-zA-Z0-9]+$/.test(segment);
       if (isLikelyId) {
         return null;
