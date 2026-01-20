@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -6,40 +8,82 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { equipments } from '@/lib/data';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Cog, CheckCircle, AlertTriangle, Wrench, Clock, ChevronsRight } from 'lucide-react';
-import type { JointStatus } from '@/lib/types';
+import type { Equipment, Part } from '@/lib/types';
+import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import { doc, collection, query } from 'firebase/firestore';
 
 export default function EquipmentPartsPage({
   params,
 }: {
   params: { equipmentId: string };
 }) {
-  const equipment = equipments.find((e) => e.id === params.equipmentId);
+  const firestore = useFirestore();
+
+  const equipmentDocRef = useMemoFirebase(() =>
+    firestore ? doc(firestore, 'equipments', params.equipmentId) : null
+  , [firestore, params.equipmentId]);
+
+  const partsQuery = useMemoFirebase(() =>
+    firestore ? query(collection(firestore, 'equipments', params.equipmentId, 'parts')) : null
+  , [firestore, params.equipmentId]);
+
+  const { data: equipment, isLoading: isLoadingEquipment } = useDoc<Equipment>(equipmentDocRef);
+  const { data: parts, isLoading: isLoadingParts } = useCollection<Part>(partsQuery);
+
+  const isLoading = isLoadingEquipment || isLoadingParts;
+
+  // Placeholder for stats. A real implementation would use denormalization or aggregated queries.
+  const getPartStats = (part: Part) => {
+    return {
+      jointsCount: '?',
+      APROVADO: '?',
+      REJEITADO: '?',
+      PENDENTE: '?',
+      REPARADO: '?',
+    };
+  };
+  
+  if (isLoading) {
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <Skeleton className="h-8 w-64" />
+                    <Skeleton className="mt-2 h-4 w-80" />
+                </div>
+                <Skeleton className="h-10 w-28" />
+            </div>
+            <div className="space-y-4">
+                {[...Array(2)].map(i => 
+                    <Card key={i} className="p-6">
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="flex items-center gap-4">
+                                <Skeleton className="h-8 w-8" />
+                                <div>
+                                    <Skeleton className="h-6 w-40" />
+                                    <Skeleton className="mt-1 h-4 w-20" />
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                {[...Array(4)].map(j => <Skeleton key={j} className="h-6 w-24 rounded-full" />)}
+                            </div>
+                             <Skeleton className="h-9 w-28" />
+                        </div>
+                    </Card>
+                )}
+            </div>
+        </div>
+    );
+  }
 
   if (!equipment) {
     notFound();
   }
-
-  const getPartStats = (part: (typeof equipment.parts)[0]) => {
-    const stats: Record<JointStatus, number> = {
-      APROVADO: 0,
-      REJEITADO: 0,
-      PENDENTE: 0,
-      REPARADO: 0,
-    };
-    part.joints.forEach((joint) => {
-      stats[joint.status]++;
-    });
-    return {
-      jointsCount: part.joints.length,
-      ...stats,
-    };
-  };
 
   return (
     <div className="space-y-6">
@@ -53,9 +97,9 @@ export default function EquipmentPartsPage({
          <Button disabled>+ Nova Peça</Button>
       </div>
       
-      {equipment.parts.length > 0 ? (
+      {parts && parts.length > 0 ? (
         <div className="space-y-4">
-          {equipment.parts.map((part) => {
+          {parts.map((part) => {
             const stats = getPartStats(part);
             return (
               <Card key={part.id}>
@@ -70,19 +114,19 @@ export default function EquipmentPartsPage({
                     </div>
                   </div>
                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Badge variant={stats.APROVADO > 0 ? 'default' : 'secondary'} className="gap-2">
+                    <Badge variant={'secondary'} className="gap-2">
                         <CheckCircle className="h-3.5 w-3.5"/>
                         <span>{stats.APROVADO} Aprov.</span>
                     </Badge>
-                     <Badge variant={stats.PENDENTE > 0 ? 'secondary' : 'outline'} className="gap-2">
+                     <Badge variant={'secondary'} className="gap-2">
                         <Clock className="h-3.5 w-3.5"/>
                         <span>{stats.PENDENTE} Pend.</span>
                     </Badge>
-                     <Badge variant={stats.REPARADO > 0 ? 'outline' : 'secondary'} className="gap-2 border-yellow-500/50 text-yellow-600">
+                     <Badge variant={'secondary'} className="gap-2">
                         <Wrench className="h-3.5 w-3.5"/>
                         <span>{stats.REPARADO} Rep.</span>
                     </Badge>
-                    <Badge variant={stats.REJEITADO > 0 ? 'destructive' : 'secondary'} className="gap-2">
+                    <Badge variant={'secondary'} className="gap-2">
                         <AlertTriangle className="h-3.5 w-3.5"/>
                         <span>{stats.REJEITADO} Rej.</span>
                     </Badge>
@@ -104,7 +148,7 @@ export default function EquipmentPartsPage({
                     <Cog className="h-12 w-12 text-muted-foreground" />
                 </div>
                 <CardTitle className="mt-4">Nenhuma peça encontrada</CardTitle>
-                <CardDescription>Este equipamento ainda não possui peças cadastradas.</CardDescription>
+                <CardDescription>Este equipamento ainda não possui peças cadastradas no Firestore.</CardDescription>
             </CardHeader>
             <CardContent>
                  <Button disabled>+ Adicionar Primeira Peça</Button>

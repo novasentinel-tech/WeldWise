@@ -1,8 +1,7 @@
-// User
-export interface User {
-  id: number;
+// UserProfile to be stored in Firestore
+export interface UserProfile {
+  id: string; // UID from Firebase Auth
   username: string;
-  password?: string;
   fullName: string;
   email: string;
   department: string;
@@ -58,19 +57,24 @@ export interface Joint {
 export interface Part {
   id: string;
   name: string;
-  joints: Joint[];
+  joints?: Joint[]; // This will be a subcollection, so it's optional on the Part document
 }
 
 // Equipment
 export interface Equipment {
   id: string;
   name: string;
-  parts: Part[];
+  parts?: Part[]; // This will be a subcollection, so it's optional on the Equipment document
 }
 
-// Auth Response
-export interface AuthResponse {
-  success: boolean;
-  user?: User;
-  message: string;
+// This is the old user type, keeping for reference for login mapping
+export interface User {
+  id: number;
+  username: string;
+  password?: string;
+  fullName: string;
+  email: string;
+  department: string;
+  role: 'Inspetor' | 'Supervisor' | 'Admin';
+  lastLogin: string;
 }

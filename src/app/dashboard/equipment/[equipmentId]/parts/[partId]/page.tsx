@@ -1,3 +1,4 @@
+'use client';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -9,9 +10,12 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { equipments } from '@/lib/data';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit } from 'lucide-react';
-import type { JointStatus } from '@/lib/types';
+import type { Joint, JointStatus, Part } from '@/lib/types';
+import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
+import { doc, collection, query } from 'firebase/firestore';
+
 
 function StatusBadge({ status }: { status: JointStatus }) {
   const statusConfig = {
@@ -54,10 +58,55 @@ export default function PartJointsPage({
 }: {
   params: { equipmentId: string; partId: string };
 }) {
-  const equipment = equipments.find((e) => e.id === params.equipmentId);
-  const part = equipment?.parts.find((p) => p.id === params.partId);
+  const firestore = useFirestore();
 
-  if (!equipment || !part) {
+  const partDocRef = useMemoFirebase(() =>
+    firestore ? doc(firestore, 'equipments', params.equipmentId, 'parts', params.partId) : null
+  , [firestore, params.equipmentId, params.partId]);
+
+  const jointsQuery = useMemoFirebase(() =>
+    firestore ? query(collection(firestore, 'equipments', params.equipmentId, 'parts', params.partId, 'joints')) : null
+  , [firestore, params.equipmentId, params.partId]);
+
+  const { data: part, isLoading: isLoadingPart } = useDoc<Part>(partDocRef);
+  const { data: joints, isLoading: isLoadingJoints } = useCollection<Joint>(jointsQuery);
+  
+  const isLoading = isLoadingPart || isLoadingJoints;
+
+  if (isLoading) {
+     return (
+        <div className="space-y-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <div>
+                    <Skeleton className="h-8 w-64" />
+                    <Skeleton className="mt-2 h-4 w-80" />
+                </div>
+                <Skeleton className="h-10 w-28" />
+            </div>
+            <div className="space-y-4">
+                {[...Array(3)].map(i =>
+                    <Card key={i} className="p-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                           <div className="flex items-center gap-4">
+                                <Skeleton className="h-6 w-6" />
+                                <div>
+                                    <Skeleton className="h-6 w-24" />
+                                    <Skeleton className="mt-1 h-4 w-48" />
+                                </div>
+                            </div>
+                             <div className="flex items-center gap-4">
+                                <Skeleton className="h-6 w-28 rounded-full" />
+                                <Skeleton className="h-9 w-24" />
+                            </div>
+                        </div>
+                    </Card>
+                )}
+            </div>
+        </div>
+    );
+  }
+
+  if (!part) {
     notFound();
   }
 
@@ -73,9 +122,9 @@ export default function PartJointsPage({
         <Button disabled>+ Nova Junta</Button>
       </div>
       
-       {part.joints.length > 0 ? (
+       {joints && joints.length > 0 ? (
         <div className="space-y-4">
-          {part.joints.map((joint) => (
+          {joints.map((joint) => (
             <Card key={joint.id}>
               <div className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
@@ -90,7 +139,7 @@ export default function PartJointsPage({
                 <div className="flex w-full sm:w-auto flex-shrink-0 items-center justify-between sm:justify-end gap-4">
                   <StatusBadge status={joint.status} />
                   <Button variant="outline" size="sm" asChild>
-                    <Link href={`/dashboard/equipment/${equipment.id}/parts/${part.id}/joints/${joint.id}`}>
+                    <Link href={`/dashboard/equipment/${params.equipmentId}/parts/${params.partId}/joints/${joint.id}`}>
                       <Edit className="mr-2 h-4 w-4" />
                       Editar
                     </Link>
@@ -107,7 +156,7 @@ export default function PartJointsPage({
                     <Unplug className="h-12 w-12 text-muted-foreground" />
                 </div>
                 <CardTitle className="mt-4">Nenhuma junta encontrada</CardTitle>
-                <CardDescription>Esta peça ainda não possui juntas cadastradas.</CardDescription>
+                <CardDescription>Esta peça ainda não possui juntas cadastradas no Firestore.</CardDescription>
             </CardHeader>
             <CardContent>
                  <Button disabled>+ Adicionar Primeira Junta</Button>

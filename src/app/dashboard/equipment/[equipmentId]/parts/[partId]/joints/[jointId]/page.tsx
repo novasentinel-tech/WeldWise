@@ -1,21 +1,58 @@
+'use client';
+
 import { notFound } from 'next/navigation';
-import { equipments } from '@/lib/data';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { JointForm } from './_components/joint-form';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AiRecommendationDialog } from '@/components/ai-recommendation-dialog';
+import { Button } from '@/components/ui/button';
+import { JointForm } from './_components/joint-form';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import type { Joint } from '@/lib/types';
+
 
 export default function JointDetailPage({
   params,
 }: {
   params: { equipmentId: string; partId: string; jointId: string };
 }) {
-  const equipment = equipments.find((e) => e.id === params.equipmentId);
-  const part = equipment?.parts.find((p) => p.id === params.partId);
-  const joint = part?.joints.find((j) => j.id === params.jointId);
+  const firestore = useFirestore();
 
-  if (!equipment || !part || !joint) {
+  const jointDocRef = useMemoFirebase(() => 
+    firestore 
+      ? doc(firestore, 'equipments', params.equipmentId, 'parts', params.partId, 'joints', params.jointId) 
+      : null
+  , [firestore, params]);
+
+  const { data: joint, isLoading } = useDoc<Joint>(jointDocRef);
+
+  if (isLoading) {
+    return (
+        <div className="space-y-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                 <div>
+                    <Skeleton className="h-8 w-72" />
+                    <Skeleton className="mt-2 h-4 w-96" />
+                </div>
+                <div className="flex gap-2">
+                    <Skeleton className="h-10 w-44" />
+                    <Skeleton className="h-10 w-24" />
+                </div>
+            </div>
+            <div className="space-y-8">
+                <Skeleton className="h-24 w-full" />
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <Skeleton className="h-72 w-full" />
+                    <Skeleton className="h-72 w-full" />
+                    <Skeleton className="h-72 w-full" />
+                </div>
+                 <Skeleton className="h-96 w-full" />
+                 <Skeleton className="h-48 w-full" />
+            </div>
+        </div>
+    )
+  }
+
+  if (!joint) {
     notFound();
   }
 
@@ -34,7 +71,11 @@ export default function JointDetailPage({
         </div>
       </div>
       
-      <JointForm joint={joint} />
+      <JointForm 
+        joint={joint} 
+        equipmentId={params.equipmentId}
+        partId={params.partId}
+       />
 
     </div>
   );
@@ -84,6 +125,8 @@ import type { Joint, NDTStatus, JointStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { doc, Timestamp } from 'firebase/firestore';
 
 const NDT_STATUSES: NDTStatus[] = ['Aprovado', 'Reprovado', 'Pendente'];
 const JOINT_STATUSES: JointStatus[] = ['APROVADO', 'REJEITADO', 'PENDENTE', 'REPARADO'];
@@ -106,29 +149,41 @@ const formSchema = z.object({
   finishingDate: z.date().optional(),
   finishingEPS: z.string().optional(),
   
-  vaStatus: z.enum([...NDT_STATUSES]),
+  vaStatus: z.enum([...NDT_STATUSES, '']),
   vaDate: z.date().optional(),
-  evsStatus: z.enum([...NDT_STATUSES]),
+  evsStatus: z.enum([...NDT_STATUSES, '']),
   evsDate: z.date().optional(),
-  lpStatus: z.enum([...NDT_STATUSES]),
+  lpStatus: z.enum([...NDT_STATUSES, '']),
   lpDate: z.date().optional(),
-  rxStatus: z.enum([...NDT_STATUSES]),
+  rxStatus: z.enum([...NDT_STATUSES, '']),
   rxDate: z.date().optional(),
-  usStatus: z.enum([...NDT_STATUSES]),
+  usStatus: z.enum([...NDT_STATUSES, '']),
   usDate: z.date().optional(),
 
-  status: z.enum([...JOINT_STATUSES]),
+  status: z.enum([...JOINT_STATUSES, '']),
   observations: z.string().optional(),
 });
 
 type JointFormValues = z.infer<typeof formSchema>;
 
-export function JointForm({ joint }: { joint: Joint }) {
+interface JointFormProps {
+    joint: Joint;
+    equipmentId: string;
+    partId: string;
+}
+
+export function JointForm({ joint, equipmentId, partId }: JointFormProps) {
   const { toast } = useToast();
   const router = useRouter();
+  const firestore = useFirestore();
 
-  const parseDate = (dateString: string) => dateString ? new Date(dateString) : undefined;
-
+  const parseDate = (date: string | Timestamp | undefined): Date | undefined => {
+    if (!date) return undefined;
+    if (date instanceof Timestamp) return date.toDate();
+    if (typeof date === 'string') return new Date(date);
+    return undefined;
+  };
+  
   const form = useForm<JointFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -145,27 +200,57 @@ export function JointForm({ joint }: { joint: Joint }) {
       finishingStamp: joint.finishingStamp,
       finishingDate: parseDate(joint.finishingDate),
       finishingEPS: joint.finishingEPS,
-      vaStatus: joint.va.status,
+      vaStatus: joint.va.status || '',
       vaDate: parseDate(joint.va.date),
-      evsStatus: joint.evs.status,
+      evsStatus: joint.evs.status || '',
       evsDate: parseDate(joint.evs.date),
-      lpStatus: joint.lp.status,
+      lpStatus: joint.lp.status || '',
       lpDate: parseDate(joint.lp.date),
-      rxStatus: joint.rx.status,
+      rxStatus: joint.rx.status || '',
       rxDate: parseDate(joint.rx.date),
-      usStatus: joint.us.status,
+      usStatus: joint.us.status || '',
       usDate: parseDate(joint.us.date),
-      status: joint.status,
+      status: joint.status || '',
       observations: joint.observations,
     },
   });
 
   function onSubmit(data: JointFormValues) {
-    console.log('Form data submitted:', data);
+    const jointDocRef = doc(firestore, 'equipments', equipmentId, 'parts', partId, 'joints', joint.id);
+
+    const dateToString = (date: Date | undefined) => date ? format(date, 'yyyy-MM-dd') : '';
+
+    const firestoreData = {
+      ...joint, // Preserve existing fields not in the form
+      name: data.name,
+      rootCR: data.rootCR,
+      rootStamp: data.rootStamp,
+      rootDate: dateToString(data.rootDate),
+      rootEPS: data.rootEPS,
+      fillingCR: data.fillingCR,
+      fillingStamp: data.fillingStamp,
+      fillingDate: dateToString(data.fillingDate),
+      fillingEPS: data.fillingEPS,
+      finishingCR: data.finishingCR,
+      finishingStamp: data.finishingStamp,
+      finishingDate: dateToString(data.finishingDate),
+      finishingEPS: data.finishingEPS,
+      va: { status: data.vaStatus, date: dateToString(data.vaDate) },
+      evs: { status: data.evsStatus, date: dateToString(data.evsDate) },
+      lp: { status: data.lpStatus, date: dateToString(data.lpDate) },
+      rx: { status: data.rxStatus, date: dateToString(data.rxDate) },
+      us: { status: data.usStatus, date: dateToString(data.usDate) },
+      status: data.status,
+      observations: data.observations,
+    };
+    
+    setDocumentNonBlocking(jointDocRef, firestoreData, { merge: true });
+
     toast({
       title: 'Salvo com sucesso!',
-      description: 'As informações da junta foram atualizadas (simulado).',
+      description: 'As informações da junta foram atualizadas no Firestore.',
     });
+    router.back();
   }
 
   const DatePickerField = ({ field }: { field: any }) => (

@@ -1,53 +1,69 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { users } from '@/lib/data';
-import type { User } from '@/lib/types';
+import { 
+  useUser as useFirebaseUser, 
+  useAuth as useFirebaseAuth, 
+  useFirestore,
+  useDoc,
+  useMemoFirebase,
+} from '@/firebase';
+import { 
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
+import { doc } from 'firebase/firestore';
+import type { UserProfile } from '@/lib/types';
+import { users as staticUsers } from '@/lib/data'; // for email mapping
 
 export const useAuth = () => {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user: firebaseUser, isUserLoading } = useFirebaseUser();
+  const auth = useFirebaseAuth();
+  const firestore = useFirestore();
   const router = useRouter();
 
-  useEffect(() => {
-    try {
-      const storedUser = localStorage.getItem('user');
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      }
-    } catch (error) {
-      console.error('Failed to parse user from localStorage', error);
-      localStorage.removeItem('user');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const userDocRef = useMemoFirebase(() => 
+    firestore && firebaseUser ? doc(firestore, 'users', firebaseUser.uid) : null
+  , [firestore, firebaseUser]);
+  
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   const login = useCallback(
-    (username: string, pass: string): boolean => {
-      const foundUser = users.find(
-        (u) => u.username.toLowerCase() === username.toLowerCase() && u.password === pass
+    async (username: string, pass: string): Promise<boolean> => {
+      const staticUser = staticUsers.find(
+        (u) => u.username.toLowerCase() === username.toLowerCase()
       );
 
-      if (foundUser) {
-        const userToStore = { ...foundUser };
-        delete userToStore.password;
-        localStorage.setItem('user', JSON.stringify(userToStore));
-        setUser(userToStore);
+      if (!staticUser || !staticUser.email) {
+        return false;
+      }
+
+      try {
+        await signInWithEmailAndPassword(auth, staticUser.email, pass);
         router.push('/dashboard');
         return true;
+      } catch (error) {
+        console.error('Firebase login error:', error);
+        return false;
       }
-      return false;
     },
-    [router]
+    [auth, router]
   );
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('user');
-    setUser(null);
-    router.push('/login');
-  }, [router]);
+  const logout = useCallback(async () => {
+    if (auth) {
+      await signOut(auth);
+      router.push('/login');
+    }
+  }, [auth, router]);
+
+  const loading = isUserLoading || isProfileLoading;
+  
+  const user = userProfile ? {
+      ...userProfile,
+      ...firebaseUser
+  } : null;
 
   return { user, login, logout, loading };
 };

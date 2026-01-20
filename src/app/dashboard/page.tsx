@@ -1,30 +1,81 @@
+'use client'; 
+
 import Link from 'next/link';
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
   CardFooter,
+  CardContent,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { equipments } from '@/lib/data';
-import { Factory, Cog, CheckCircle, AlertTriangle, Wrench, Clock, FileUp, FileDown } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Factory, FileUp, FileDown, AlertTriangle } from 'lucide-react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query } from 'firebase/firestore';
+import type { Equipment } from '@/lib/types';
 
 export default function DashboardPage() {
-  const getEquipmentStats = (equipment: (typeof equipments)[0]) => {
-    const partsCount = equipment.parts.length;
-    const jointsCount = equipment.parts.reduce(
-      (acc, part) => acc + part.joints.length,
-      0
+  const firestore = useFirestore();
+
+  const equipmentsQuery = useMemoFirebase(() => 
+    firestore ? query(collection(firestore, 'equipments')) : null
+  , [firestore]);
+
+  const { data: equipments, isLoading, error } = useCollection<Equipment>(equipmentsQuery);
+  
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="mt-2 h-4 w-72" />
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Skeleton className="h-10 w-40" />
+            <Skeleton className="h-10 w-36" />
+            <Skeleton className="h-10 w-44" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {[...Array(3)].map((_, i) => (
+             <Card key={i}>
+                <CardHeader>
+                    <div className="flex items-center gap-3">
+                        <Skeleton className="h-8 w-8" />
+                        <div>
+                            <Skeleton className="h-6 w-32" />
+                            <Skeleton className="mt-1 h-4 w-24" />
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent><Skeleton className="h-10 w-full" /></CardContent>
+                <CardFooter className="flex justify-end gap-2">
+                    <Skeleton className="h-9 w-24" />
+                    <Skeleton className="h-9 w-20" />
+                </CardFooter>
+            </Card>
+          ))}
+        </div>
+      </div>
     );
-    const approvedCount = equipment.parts.reduce(
-      (acc, part) =>
-        acc + part.joints.filter((j) => j.status === 'APROVADO').length,
-      0
-    );
-    return { partsCount, jointsCount, approvedCount };
-  };
+  }
+
+  if (error) {
+    return (
+        <Card className="flex flex-col items-center justify-center p-10 text-center">
+            <CardHeader>
+                <div className="mx-auto rounded-full bg-destructive/10 p-4">
+                    <AlertTriangle className="h-12 w-12 text-destructive" />
+                </div>
+                <CardTitle className="mt-4">Erro ao carregar dados</CardTitle>
+                <CardDescription>{error.message}</CardDescription>
+            </CardHeader>
+        </Card>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -49,51 +100,55 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {equipments.map((equipment) => {
-          const { partsCount, jointsCount, approvedCount } =
-            getEquipmentStats(equipment);
-          return (
-            <Card key={equipment.id}>
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                        <Factory className="h-8 w-8 text-muted-foreground" />
-                        <div>
-                            <CardTitle>{equipment.name}</CardTitle>
-                            <CardDescription>ID: {equipment.id}</CardDescription>
+        {equipments && equipments.length > 0 ? (
+            equipments.map((equipment) => {
+            return (
+                <Card key={equipment.id}>
+                <CardHeader>
+                    <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                            <Factory className="h-8 w-8 text-muted-foreground" />
+                            <div>
+                                <CardTitle>{equipment.name}</CardTitle>
+                                <CardDescription>ID: {equipment.id}</CardDescription>
+                            </div>
                         </div>
                     </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                 <div className="grid grid-cols-3 gap-4 text-center">
-                    <div>
-                        <p className="text-2xl font-bold">{partsCount}</p>
-                        <p className="text-xs text-muted-foreground">Peças</p>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-sm text-muted-foreground">
+                        Visualize as peças e juntas de solda para este equipamento.
+                    </p>
+                </CardContent>
+                <CardFooter className="flex justify-end gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={`/dashboard/equipment/${equipment.id}`}>
+                            Ver Peças
+                        </Link>
+                    </Button>
+                    <Button size="sm" disabled>
+                        Editar
+                    </Button>
+                </CardFooter>
+                </Card>
+            );
+            })
+        ) : (
+             <Card className="md:col-span-2 lg:col-span-3 flex flex-col items-center justify-center p-10 text-center">
+                <CardHeader>
+                    <div className="mx-auto rounded-full bg-secondary p-4">
+                        <Factory className="h-12 w-12 text-muted-foreground" />
                     </div>
-                     <div>
-                        <p className="text-2xl font-bold">{jointsCount}</p>
-                        <p className="text-xs text-muted-foreground">Juntas</p>
-                    </div>
-                     <div>
-                        <p className="text-2xl font-bold">{approvedCount}</p>
-                        <p className="text-xs text-muted-foreground">Aprovadas</p>
-                    </div>
-                 </div>
-              </CardContent>
-              <CardFooter className="flex justify-end gap-2">
-                 <Button variant="outline" size="sm" asChild>
-                    <Link href={`/dashboard/equipment/${equipment.id}`}>
-                        Ver Peças
-                    </Link>
-                </Button>
-                 <Button size="sm" disabled>
-                    Editar
-                </Button>
-              </CardFooter>
+                    <CardTitle className="mt-4">Nenhum equipamento encontrado</CardTitle>
+                    <CardDescription>
+                       Para começar, adicione os dados iniciais ao seu banco de dados Firestore na coleção 'equipments'.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Button disabled>+ Adicionar Primeiro Equipamento</Button>
+                </CardContent>
             </Card>
-          );
-        })}
+        )}
       </div>
     </div>
   );
