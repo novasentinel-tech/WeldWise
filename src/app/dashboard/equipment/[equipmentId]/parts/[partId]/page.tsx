@@ -59,14 +59,15 @@ export default function PartJointsPage({
   params: { equipmentId: string; partId: string };
 }) {
   const firestore = useFirestore();
+  const { equipmentId, partId } = params;
 
   const partDocRef = useMemoFirebase(() =>
-    firestore ? doc(firestore, 'equipments', params.equipmentId, 'parts', params.partId) : null
-  , [firestore, params.equipmentId, params.partId]);
+    firestore ? doc(firestore, 'equipments', equipmentId, 'parts', partId) : null
+  , [firestore, equipmentId, partId]);
 
   const jointsQuery = useMemoFirebase(() =>
-    firestore ? query(collection(firestore, 'equipments', params.equipmentId, 'parts', params.partId, 'joints')) : null
-  , [firestore, params.equipmentId, params.partId]);
+    firestore ? query(collection(firestore, 'equipments', equipmentId, 'parts', partId, 'joints')) : null
+  , [firestore, equipmentId, partId]);
 
   const { data: part, isLoading: isLoadingPart } = useDoc<Part>(partDocRef);
   const { data: joints, isLoading: isLoadingJoints } = useCollection<Joint>(jointsQuery);

@@ -23,14 +23,15 @@ export default function EquipmentPartsPage({
   params: { equipmentId: string };
 }) {
   const firestore = useFirestore();
+  const { equipmentId } = params;
 
   const equipmentDocRef = useMemoFirebase(() =>
-    firestore ? doc(firestore, 'equipments', params.equipmentId) : null
-  , [firestore, params.equipmentId]);
+    firestore ? doc(firestore, 'equipments', equipmentId) : null
+  , [firestore, equipmentId]);
 
   const partsQuery = useMemoFirebase(() =>
-    firestore ? query(collection(firestore, 'equipments', params.equipmentId, 'parts')) : null
-  , [firestore, params.equipmentId]);
+    firestore ? query(collection(firestore, 'equipments', equipmentId, 'parts')) : null
+  , [firestore, equipmentId]);
 
   const { data: equipment, isLoading: isLoadingEquipment } = useDoc<Equipment>(equipmentDocRef);
   const { data: parts, isLoading: isLoadingParts } = useCollection<Part>(partsQuery);

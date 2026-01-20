@@ -16,12 +16,13 @@ export default function JointDetailPage({
   params: { equipmentId: string; partId: string; jointId: string };
 }) {
   const firestore = useFirestore();
+  const { equipmentId, partId, jointId } = params;
 
   const jointDocRef = useMemoFirebase(() => 
     firestore 
-      ? doc(firestore, 'equipments', params.equipmentId, 'parts', params.partId, 'joints', params.jointId) 
+      ? doc(firestore, 'equipments', equipmentId, 'parts', partId, 'joints', jointId) 
       : null
-  , [firestore, params]);
+  , [firestore, equipmentId, partId, jointId]);
 
   const { data: joint, isLoading } = useDoc<Joint>(jointDocRef);
 
