@@ -87,7 +87,7 @@ const DatePickerField = ({ field }: { field: any }) => (
         <Button
           variant={"outline"}
           className={cn(
-            "w-full pl-3 text-left font-normal",
+            "w-full pl-3 text-left font-normal justify-start",
             !field.value && "text-muted-foreground"
           )}
         >
@@ -114,8 +114,8 @@ const DatePickerField = ({ field }: { field: any }) => (
 type FieldWithCopyPasteProps = {
   control: Control<JointFormValues>;
   setValue: UseFormSetValue<JointFormValues>;
-  clipboard: string | null;
-  setClipboard: (value: string | null) => void;
+  clipboard: string | Date | null;
+  setClipboard: (value: string | Date | null) => void;
   toast: (props: any) => void;
   fieldName: keyof JointFormValues;
   label: string;
@@ -163,9 +163,9 @@ const FieldWithCopyPaste = ({
             variant="outline"
             size="icon"
             className="h-9 w-9 flex-shrink-0"
-            disabled={clipboard === null}
+            disabled={clipboard === null || typeof clipboard !== 'string'}
             onClick={() => {
-              if (clipboard) {
+              if (typeof clipboard === 'string') {
                 setValue(fieldName, clipboard, { shouldValidate: true });
               }
             }}
@@ -186,7 +186,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
   const router = useRouter();
   const firestore = useFirestore();
 
-  const [clipboard, setClipboard] = useState<string | null>(null);
+  const [clipboard, setClipboard] = useState<string | Date | null>(null);
 
   const parseDate = (date: Timestamp | null | undefined): Date | undefined => {
     if (!date) return undefined;
@@ -337,10 +337,31 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>{labels[ndt]}: Status</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione um status" /></SelectTrigger></FormControl>
-                            <SelectContent>{NDT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
-                          </Select>
+                            <div className="flex items-center gap-2">
+                                <div className="flex-grow">
+                                    <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                                        <FormControl><SelectTrigger><SelectValue placeholder="Selecione um status" /></SelectTrigger></FormControl>
+                                        <SelectContent>{NDT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                                    </Select>
+                                </div>
+                                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => {
+                                    const value = field.value;
+                                    if (typeof value === 'string' && value.trim()) {
+                                        setClipboard(value);
+                                        toast({ title: 'Copiado!', description: `Status "${value}" pronto para colar.` });
+                                    } else {
+                                        toast({ variant: 'destructive', title: 'Campo Vazio', description: 'Não há nada para copiar.' });
+                                    }
+                                }}><Copy className="h-4 w-4" /></Button>
+                                <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0"
+                                    disabled={clipboard === null || typeof clipboard !== 'string' || !NDT_STATUSES.includes(clipboard as NDTStatus)}
+                                    onClick={() => {
+                                        if (typeof clipboard === 'string') {
+                                            form.setValue(field.name, clipboard, { shouldValidate: true });
+                                        }
+                                    }}><ClipboardPaste className="h-4 w-4" /></Button>
+                            </div>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
@@ -348,11 +369,31 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                         control={form.control}
                         name={`${ndt}Date` as 'vaDate' | 'evsDate' | 'lpDate' | 'rxDate' | 'usDate'}
                         render={({ field }) => (
-                          <FormItem className="flex flex-col">
-                            <FormLabel>Data</FormLabel>
-                            <DatePickerField field={field} />
-                            <FormMessage />
-                          </FormItem>
+                            <FormItem className="flex flex-col">
+                                <FormLabel>Data</FormLabel>
+                                <div className="flex items-center gap-2">
+                                    <div className="flex-grow">
+                                        <DatePickerField field={field} />
+                                    </div>
+                                    <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => {
+                                        const value = field.value;
+                                        if (value instanceof Date) {
+                                            setClipboard(value);
+                                            toast({ title: 'Copiado!', description: `Data "${format(value, "dd/MM/yyyy")}" pronta para colar.` });
+                                        } else {
+                                            toast({ variant: 'destructive', title: 'Campo Vazio', description: 'Não há nada para copiar.' });
+                                        }
+                                    }}><Copy className="h-4 w-4" /></Button>
+                                    <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0"
+                                        disabled={clipboard === null || !(clipboard instanceof Date)}
+                                        onClick={() => {
+                                            if (clipboard instanceof Date) {
+                                                form.setValue(field.name, clipboard, { shouldValidate: true });
+                                            }
+                                        }}><ClipboardPaste className="h-4 w-4" /></Button>
+                                </div>
+                                <FormMessage />
+                            </FormItem>
                         )}
                       />
                   </div>
@@ -372,10 +413,11 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Status Geral</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value ?? ''}>
                           <FormControl><SelectTrigger><SelectValue placeholder="Selecione um status" /></SelectTrigger></FormControl>
                           <SelectContent>{JOINT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                         </Select>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />
