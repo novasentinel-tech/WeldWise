@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, type Control, type UseFormSetValue } from 'react-hook-form';
 import * as z from 'zod';
 import { format } from 'date-fns';
 import { CalendarIcon, Copy, ClipboardPaste } from 'lucide-react';
@@ -80,6 +80,107 @@ interface JointFormProps {
     partId: string;
 }
 
+const DatePickerField = ({ field }: { field: any }) => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <FormControl>
+        <Button
+          variant={"outline"}
+          className={cn(
+            "w-full pl-3 text-left font-normal",
+            !field.value && "text-muted-foreground"
+          )}
+        >
+          {field.value ? (
+            format(field.value, "dd/MM/yyyy")
+          ) : (
+            <span>Selecione uma data</span>
+          )}
+          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+        </Button>
+      </FormControl>
+    </PopoverTrigger>
+    <PopoverContent className="w-auto p-0" align="start">
+      <Calendar
+        mode="single"
+        selected={field.value}
+        onSelect={field.onChange}
+        initialFocus
+      />
+    </PopoverContent>
+  </Popover>
+);
+
+type FieldWithCopyPasteProps = {
+  control: Control<JointFormValues>;
+  setValue: UseFormSetValue<JointFormValues>;
+  clipboard: string | null;
+  setClipboard: (value: string | null) => void;
+  toast: (props: any) => void;
+  fieldName: keyof JointFormValues;
+  label: string;
+};
+
+const FieldWithCopyPaste = ({
+  control,
+  setValue,
+  clipboard,
+  setClipboard,
+  toast,
+  fieldName,
+  label,
+}: FieldWithCopyPasteProps) => (
+  <FormField
+    control={control}
+    name={fieldName}
+    render={({ field }) => (
+      <FormItem>
+        <FormLabel>{label}</FormLabel>
+        <div className="flex items-center gap-2">
+          <FormControl>
+            <Input {...field} value={field.value ?? ''} />
+          </FormControl>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-9 w-9 flex-shrink-0"
+            onClick={() => {
+              const value = field.value;
+              if (typeof value === 'string' && value.trim()) {
+                setClipboard(value);
+                toast({ title: 'Copiado!', description: `"${value}" pronto para colar.` });
+              } else {
+                toast({ variant: 'destructive', title: 'Campo Vazio', description: 'Não há nada para copiar.' });
+              }
+            }}
+          >
+            <Copy className="h-4 w-4" />
+            <span className="sr-only">Copiar {label}</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="h-9 w-9 flex-shrink-0"
+            disabled={clipboard === null}
+            onClick={() => {
+              if (clipboard) {
+                setValue(fieldName, clipboard, { shouldValidate: true });
+              }
+            }}
+          >
+            <ClipboardPaste className="h-4 w-4" />
+            <span className="sr-only">Colar em {label}</span>
+          </Button>
+        </div>
+        <FormMessage />
+      </FormItem>
+    )}
+  />
+);
+
+
 export function JointForm({ joint, projectId, equipmentId, partId }: JointFormProps) {
   const { toast } = useToast();
   const router = useRouter();
@@ -97,18 +198,18 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: joint.name,
-      rootCR: joint.rootCR,
-      rootStamp: joint.rootStamp,
+      rootCR: joint.rootCR ?? '',
+      rootStamp: joint.rootStamp ?? '',
       rootDate: parseDate(joint.rootDate),
-      rootEPS: joint.rootEPS,
-      fillingCR: joint.fillingCR,
-      fillingStamp: joint.fillingStamp,
+      rootEPS: joint.rootEPS ?? '',
+      fillingCR: joint.fillingCR ?? '',
+      fillingStamp: joint.fillingStamp ?? '',
       fillingDate: parseDate(joint.fillingDate),
-      fillingEPS: joint.fillingEPS,
-      finishingCR: joint.finishingCR,
-      finishingStamp: joint.finishingStamp,
+      fillingEPS: joint.fillingEPS ?? '',
+      finishingCR: joint.finishingCR ?? '',
+      finishingStamp: joint.finishingStamp ?? '',
       finishingDate: parseDate(joint.finishingDate),
-      finishingEPS: joint.finishingEPS,
+      finishingEPS: joint.finishingEPS ?? '',
       vaStatus: joint.va?.status || '',
       vaDate: parseDate(joint.va?.date),
       evsStatus: joint.evs?.status || '',
@@ -120,60 +221,9 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
       usStatus: joint.us?.status || '',
       usDate: parseDate(joint.us?.date),
       status: joint.status || '',
-      observations: joint.observations,
+      observations: joint.observations ?? '',
     },
   });
-
-  const FieldWithCopyPaste = ({ fieldName, label }: { fieldName: keyof JointFormValues, label: string }) => (
-    <FormField
-      control={form.control}
-      name={fieldName}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>{label}</FormLabel>
-          <div className="flex items-center gap-2">
-            <FormControl>
-              <Input {...field} value={field.value ?? ''} />
-            </FormControl>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-9 w-9 flex-shrink-0"
-              onClick={() => {
-                const value = field.value;
-                if (typeof value === 'string' && value.trim()) {
-                  setClipboard(value);
-                  toast({ title: 'Copiado!', description: `"${value}" pronto para colar.` });
-                } else {
-                   toast({ variant: 'destructive', title: 'Campo Vazio', description: 'Não há nada para copiar.' });
-                }
-              }}
-            >
-              <Copy className="h-4 w-4" />
-              <span className="sr-only">Copiar {label}</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-9 w-9 flex-shrink-0"
-              disabled={clipboard === null}
-              onClick={() => {
-                if (clipboard) {
-                  form.setValue(fieldName, clipboard, { shouldValidate: true });
-                }
-              }}
-            >
-              <ClipboardPaste className="h-4 w-4" />
-              <span className="sr-only">Colar em {label}</span>
-            </Button>
-          </div>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
-  );
 
   function onSubmit(data: JointFormValues) {
     if (!firestore) {
@@ -219,37 +269,6 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
     router.back();
   }
 
-  const DatePickerField = ({ field }: { field: any }) => (
-    <Popover>
-      <PopoverTrigger asChild>
-        <FormControl>
-          <Button
-            variant={"outline"}
-            className={cn(
-              "w-full pl-3 text-left font-normal",
-              !field.value && "text-muted-foreground"
-            )}
-          >
-            {field.value ? (
-              format(field.value, "dd/MM/yyyy")
-            ) : (
-              <span>Selecione uma data</span>
-            )}
-            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-          </Button>
-        </FormControl>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
-        <Calendar
-          mode="single"
-          selected={field.value}
-          onSelect={field.onChange}
-          initialFocus
-        />
-      </PopoverContent>
-    </Popover>
-  );
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -278,27 +297,27 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
           <Card>
             <CardHeader><CardTitle>Fase 1: Soldagem de Raiz</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <FieldWithCopyPaste fieldName="rootCR" label="CR de Raiz" />
-              <FieldWithCopyPaste fieldName="rootStamp" label="Sinete de Raiz" />
-              <FieldWithCopyPaste fieldName="rootEPS" label="EPS de Raiz" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="rootCR" label="CR de Raiz" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="rootStamp" label="Sinete de Raiz" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="rootEPS" label="EPS de Raiz" />
               <FormField control={form.control} name="rootDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Raiz</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Fase 2: Soldagem de Enchimento</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <FieldWithCopyPaste fieldName="fillingCR" label="CR de Enchimento" />
-              <FieldWithCopyPaste fieldName="fillingStamp" label="Sinete de Enchimento" />
-              <FieldWithCopyPaste fieldName="fillingEPS" label="EPS de Enchimento" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="fillingCR" label="CR de Enchimento" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="fillingStamp" label="Sinete de Enchimento" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="fillingEPS" label="EPS de Enchimento" />
               <FormField control={form.control} name="fillingDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Enchimento</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Fase 3: Soldagem de Acabamento</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <FieldWithCopyPaste fieldName="finishingCR" label="CR de Acabamento" />
-              <FieldWithCopyPaste fieldName="finishingStamp" label="Sinete de Acabamento" />
-              <FieldWithCopyPaste fieldName="finishingEPS" label="EPS de Acabamento" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="finishingCR" label="CR de Acabamento" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="finishingStamp" label="Sinete de Acabamento" />
+              <FieldWithCopyPaste control={form.control} setValue={form.setValue} clipboard={clipboard} setClipboard={setClipboard} toast={toast} fieldName="finishingEPS" label="EPS de Acabamento" />
               <FormField control={form.control} name="finishingDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Acabamento</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>
@@ -319,7 +338,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                         <FormItem>
                           <FormLabel>{labels[ndt]}: Status</FormLabel>
                           <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione um status" /></SelectTrigger></FormControl>
                             <SelectContent>{NDT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                           </Select>
                         </FormItem>
@@ -354,7 +373,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                       <FormItem>
                         <FormLabel>Status Geral</FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
-                          <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                          <FormControl><SelectTrigger><SelectValue placeholder="Selecione um status" /></SelectTrigger></FormControl>
                           <SelectContent>{JOINT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
                         </Select>
                       </FormItem>
@@ -366,7 +385,8 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Observações</FormLabel>
-                        <FormControl><Textarea placeholder="Notas importantes do inspetor..." {...field} /></FormControl>
+                        <FormControl><Textarea placeholder="Notas importantes do inspetor..." {...field} value={field.value ?? ''} /></FormControl>
+                        <FormMessage />
                       </FormItem>
                     )}
                   />

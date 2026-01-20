@@ -8,7 +8,7 @@ import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import type { Joint } from '@/lib/types';
 import { useSidebar } from '@/components/ui/sidebar';
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Wand2 } from 'lucide-react';
 
 
 export default function JointDetailPage() {
@@ -36,6 +36,7 @@ export default function JointDetailPage() {
                     <Skeleton className="mt-2 h-4 w-96" />
                 </div>
                 <div className="flex gap-2">
+                    <Skeleton className="h-10 w-44" />
                     <Skeleton className="h-10 w-10 hidden lg:block" />
                     <Skeleton className="h-10 w-24" />
                 </div>
@@ -68,6 +69,10 @@ export default function JointDetailPage() {
           </p>
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
+            <Button variant="outline" disabled>
+              <Wand2 className="mr-2 h-4 w-4" />
+              Recomendações da IA
+            </Button>
             <Button variant="outline" size="icon" onClick={toggleSidebar} className="hidden lg:inline-flex">
               {sidebarState === 'expanded' ? <PanelLeftClose /> : <PanelLeftOpen />}
               <span className="sr-only">Toggle Sidebar</span>
