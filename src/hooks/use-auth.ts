@@ -15,7 +15,6 @@ import {
 } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/types';
-import { users as staticUsers } from '@/lib/data'; // for email mapping
 
 export const useAuth = () => {
   const { user: firebaseUser, isUserLoading } = useFirebaseUser();
@@ -30,20 +29,13 @@ export const useAuth = () => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   const login = useCallback(
-    async (username: string, pass: string): Promise<boolean> => {
-      const staticUser = staticUsers.find(
-        (u) => u.username.toLowerCase() === username.toLowerCase()
-      );
-
-      if (!staticUser || !staticUser.email) {
-        return false;
-      }
-
+    async (email: string, pass: string): Promise<boolean> => {
       try {
-        await signInWithEmailAndPassword(auth, staticUser.email, pass);
+        await signInWithEmailAndPassword(auth, email, pass);
         router.push('/dashboard');
         return true;
       } catch (error) {
+        console.error("Login Error:", error);
         return false;
       }
     },
