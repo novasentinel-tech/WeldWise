@@ -14,7 +14,7 @@
  *       - `.../joints/{jointId}`: Subcollection for weld joints of a part.
  *
  * ## Key Security Decisions
- * - **Admin-only Dashboard**: The collection group query on `joints` (used by the "Visão Geral" dashboard) is restricted to users whose profile document in `/users` has `role == 'Admin'`.
+ * - **Admin-only Dashboard**: The collection group query on `joints` (used by the "Visão Geral" dashboard) is restricted to users whose authentication token email matches the admin's email.
  * - **Authenticated Access for Item-level operations**: Any signed-in user can read, create, update, and delete individual projects, equipment, parts, and joints.
  * - **No User Enumeration**: Listing documents in the top-level `/users` collection is explicitly forbidden.
  * - **Default Secure**: Any path not explicitly matched is inaccessible.
@@ -36,8 +36,8 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      // Check if the user is signed in and their user profile document has the 'Admin' role.
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
+      // An admin is identified by their specific email address in the auth token.
+      return isSignedIn() && request.auth.token.email == 'joaop.rodriguesviana@gmail.com';
     }
 
     // ------------------------------------------------------------------------

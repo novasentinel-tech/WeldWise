@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { 
   useUser as useFirebaseUser, 
@@ -28,22 +28,6 @@ export const useAuth = () => {
   , [firestore, firebaseUser]);
   
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
-
-  // This effect will ensure the admin user always has the Admin role in Firestore.
-  // It runs after login and corrects the role if it's not 'Admin' for the admin email.
-  useEffect(() => {
-    if (
-      firestore &&
-      firebaseUser &&
-      userProfile &&
-      firebaseUser.email === 'joaop.rodriguesviana@gmail.com' &&
-      userProfile.role !== 'Admin'
-    ) {
-      const userDoc = doc(firestore, 'users', firebaseUser.uid);
-      // setDoc with merge:true will update the role without overwriting other profile data.
-      setDoc(userDoc, { role: 'Admin' }, { merge: true });
-    }
-  }, [firestore, firebaseUser, userProfile]);
 
   const login = useCallback(
     async (email: string, pass: string): Promise<{success: boolean, error?: string}> => {
