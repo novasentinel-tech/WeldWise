@@ -54,12 +54,11 @@ function StatusBadge({ status }: { status: JointStatus }) {
 }
 
 export default function PartJointsPage({
-  params,
+  params: { equipmentId, partId },
 }: {
   params: { equipmentId: string; partId: string };
 }) {
   const firestore = useFirestore();
-  const { equipmentId, partId } = params;
 
   const partDocRef = useMemoFirebase(() =>
     firestore ? doc(firestore, 'equipments', equipmentId, 'parts', partId) : null
@@ -140,7 +139,7 @@ export default function PartJointsPage({
                 <div className="flex w-full sm:w-auto flex-shrink-0 items-center justify-between sm:justify-end gap-4">
                   <StatusBadge status={joint.status} />
                   <Button variant="outline" size="sm" asChild>
-                    <Link href={`/dashboard/equipment/${params.equipmentId}/parts/${params.partId}/joints/${joint.id}`}>
+                    <Link href={`/dashboard/equipment/${equipmentId}/parts/${partId}/joints/${joint.id}`}>
                       <Edit className="mr-2 h-4 w-4" />
                       Editar
                     </Link>

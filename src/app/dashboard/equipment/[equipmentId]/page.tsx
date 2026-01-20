@@ -18,12 +18,11 @@ import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase
 import { doc, collection, query } from 'firebase/firestore';
 
 export default function EquipmentPartsPage({
-  params,
+  params: { equipmentId },
 }: {
   params: { equipmentId: string };
 }) {
   const firestore = useFirestore();
-  const { equipmentId } = params;
 
   const equipmentDocRef = useMemoFirebase(() =>
     firestore ? doc(firestore, 'equipments', equipmentId) : null

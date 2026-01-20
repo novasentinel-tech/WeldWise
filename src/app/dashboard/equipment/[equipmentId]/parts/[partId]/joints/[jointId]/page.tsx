@@ -11,12 +11,11 @@ import type { Joint } from '@/lib/types';
 
 
 export default function JointDetailPage({
-  params,
+  params: { equipmentId, partId, jointId },
 }: {
   params: { equipmentId: string; partId: string; jointId: string };
 }) {
   const firestore = useFirestore();
-  const { equipmentId, partId, jointId } = params;
 
   const jointDocRef = useMemoFirebase(() => 
     firestore 
@@ -74,8 +73,8 @@ export default function JointDetailPage({
       
       <JointForm 
         joint={joint} 
-        equipmentId={params.equipmentId}
-        partId={params.partId}
+        equipmentId={equipmentId}
+        partId={partId}
        />
 
     </div>
