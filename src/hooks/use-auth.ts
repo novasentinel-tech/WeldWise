@@ -55,7 +55,7 @@ export const useAuth = () => {
           email,
           username: email.split('@')[0], // Simple username generation from email
           department: 'Controle de Qualidade', // Default value for new users
-          role: 'Inspetor', // Default role for new users
+          role: email === 'joaop.rodriguesviana@gmail.com' ? 'Admin' : 'Inspetor',
           lastLogin: Timestamp.now(),
         };
 
@@ -85,9 +85,11 @@ export const useAuth = () => {
   
   const user = firebaseUser
     ? {
-        ...firebaseUser, // Base properties from auth
-        ...(userProfile || {} as UserProfile), // Properties from firestore profile, may be empty object
-        id: firebaseUser.uid, // Ensure ID is always the auth UID
+        ...firebaseUser,
+        ...(userProfile || {}),
+        id: firebaseUser.uid, 
+        fullName: userProfile?.fullName,
+        role: userProfile?.role,
       }
     : null;
 
