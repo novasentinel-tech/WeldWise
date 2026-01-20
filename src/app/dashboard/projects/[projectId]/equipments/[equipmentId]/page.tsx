@@ -16,12 +16,13 @@ import { Cog, CheckCircle, AlertTriangle, Wrench, Clock, ChevronsRight } from 'l
 import type { Equipment, Part } from '@/lib/types';
 import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query } from 'firebase/firestore';
+import { AddPartDialog } from '@/components/add-part-dialog';
 
 
 function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId: string }) {
   const firestore = useFirestore();
   const partsQuery = useMemoFirebase(() =>
-    query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts'))
+    firestore ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts')) : null
   , [firestore, projectId, equipmentId]);
 
   const { data: parts, isLoading: isLoadingParts } = useCollection<Part>(partsQuery);
@@ -119,7 +120,9 @@ function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId:
             <CardDescription>Este equipamento ainda não possui peças cadastradas.</CardDescription>
         </CardHeader>
         <CardContent>
-              <Button disabled>+ Adicionar Primeira Peça</Button>
+              <AddPartDialog projectId={projectId} equipmentId={equipmentId}>
+                <Button>+ Adicionar Primeira Peça</Button>
+              </AddPartDialog>
         </CardContent>
     </Card>
   );
@@ -168,7 +171,9 @@ export default function EquipmentPartsPage() {
             Selecione uma peça para ver as juntas de solda associadas.
           </p>
         </div>
-         <Button disabled>+ Nova Peça</Button>
+        <AddPartDialog projectId={projectId} equipmentId={equipmentId}>
+         <Button>+ Nova Peça</Button>
+        </AddPartDialog>
       </div>
       
       <PartsList projectId={projectId} equipmentId={equipmentId} />
