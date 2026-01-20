@@ -15,6 +15,7 @@ import { Factory, FileUp, FileDown, AlertTriangle } from 'lucide-react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import type { Equipment } from '@/lib/types';
+import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
 
 export default function DashboardPage() {
   const firestore = useFirestore();
@@ -95,7 +96,9 @@ export default function DashboardPage() {
                 <FileDown className="mr-2" />
                 Exportar Dados
             </Button>
-            <Button disabled>+ Novo Equipamento</Button>
+            <AddEquipmentDialog>
+              <Button>+ Novo Equipamento</Button>
+            </AddEquipmentDialog>
         </div>
       </div>
 
@@ -141,11 +144,13 @@ export default function DashboardPage() {
                     </div>
                     <CardTitle className="mt-4">Nenhum equipamento encontrado</CardTitle>
                     <CardDescription>
-                       Para começar, adicione os dados iniciais ao seu banco de dados Firestore na coleção 'equipments'.
+                       Comece adicionando seu primeiro equipamento para gerenciar as inspeções.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Button disabled>+ Adicionar Primeiro Equipamento</Button>
+                    <AddEquipmentDialog>
+                      <Button>+ Adicionar Primeiro Equipamento</Button>
+                    </AddEquipmentDialog>
                 </CardContent>
             </Card>
         )}
