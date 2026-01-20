@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { format } from 'date-fns';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Copy, ClipboardPaste } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -33,7 +33,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { doc, Timestamp } from 'firebase/firestore';
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 
 const NDT_STATUSES: NDTStatus[] = ['Aprovado', 'Reprovado', 'Pendente'];
 const JOINT_STATUSES: JointStatus[] = ['APROVADO', 'REJEITADO', 'PENDENTE', 'REPARADO'];
@@ -85,8 +85,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
   const router = useRouter();
   const firestore = useFirestore();
 
-  const [clipboard, setClipboard] = useState<{ value: any; sourceField: keyof JointFormValues } | null>(null);
-  const holdTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [clipboard, setClipboard] = useState<string | null>(null);
 
   const parseDate = (date: Timestamp | null | undefined): Date | undefined => {
     if (!date) return undefined;
@@ -125,83 +124,55 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
     },
   });
 
-  const handlePointerDown = (fieldName: keyof JointFormValues) => {
-    if (holdTimerRef.current) {
-      clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-
-    if (clipboard && clipboard.sourceField !== fieldName) {
-      return;
-    }
-
-    holdTimerRef.current = setTimeout(() => {
-      const value = form.getValues(fieldName);
-      if (typeof value === 'string' && value.trim()) {
-        setClipboard({ value, sourceField: fieldName });
-        toast({
-          title: 'Valor Copiado!',
-          description: `Clique em outro campo para colar "${value}".`,
-        });
-      }
-      holdTimerRef.current = null;
-    }, 1000);
-  };
-
-  const handlePointerUp = (fieldName: keyof JointFormValues) => {
-    if (holdTimerRef.current) {
-      clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-
-      if (clipboard) {
-        if (clipboard.sourceField === fieldName) {
-          setClipboard(null);
-          toast({ title: 'Cópia cancelada.' });
-        } else {
-          form.setValue(fieldName, clipboard.value, { shouldValidate: true });
-          setClipboard(null);
-        }
-      }
-    }
-  };
-
-  const handlePointerLeave = () => {
-    if (holdTimerRef.current) {
-      clearTimeout(holdTimerRef.current);
-      holdTimerRef.current = null;
-    }
-  };
-
-
-  const CopyableField = ({ fieldName, label }: { fieldName: keyof JointFormValues, label: string }) => (
-    <FormItem>
-      <FormLabel>{label}</FormLabel>
-      <FormField
-        control={form.control}
-        name={fieldName}
-        render={({ field }) => (
-          <FormControl>
-            <Input
-              {...field}
-              value={field.value ?? ''}
-              onPointerDown={() => handlePointerDown(fieldName)}
-              onPointerUp={() => handlePointerUp(fieldName)}
-              onPointerLeave={handlePointerLeave}
-              readOnly={clipboard !== null && clipboard.sourceField !== fieldName}
-              className={cn(
-                'cursor-pointer transition-all duration-150',
-                clipboard?.sourceField === fieldName
-                  ? 'bg-blue-100 dark:bg-blue-900/50 ring-2 ring-blue-500'
-                  : clipboard
-                  ? 'hover:bg-blue-100/70 dark:hover:bg-blue-900/30'
-                  : 'hover:bg-secondary'
-              )}
-            />
-          </FormControl>
-        )}
-      />
-      <FormMessage />
-    </FormItem>
+  const FieldWithCopyPaste = ({ fieldName, label }: { fieldName: keyof JointFormValues, label: string }) => (
+    <FormField
+      control={form.control}
+      name={fieldName}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <div className="flex items-center gap-2">
+            <FormControl>
+              <Input {...field} value={field.value ?? ''} />
+            </FormControl>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 flex-shrink-0"
+              onClick={() => {
+                const value = field.value;
+                if (typeof value === 'string' && value.trim()) {
+                  setClipboard(value);
+                  toast({ title: 'Copiado!', description: `"${value}" pronto para colar.` });
+                } else {
+                   toast({ variant: 'destructive', title: 'Campo Vazio', description: 'Não há nada para copiar.' });
+                }
+              }}
+            >
+              <Copy className="h-4 w-4" />
+              <span className="sr-only">Copiar {label}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 flex-shrink-0"
+              disabled={clipboard === null}
+              onClick={() => {
+                if (clipboard) {
+                  form.setValue(fieldName, clipboard, { shouldValidate: true });
+                }
+              }}
+            >
+              <ClipboardPaste className="h-4 w-4" />
+              <span className="sr-only">Colar em {label}</span>
+            </Button>
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
   );
 
   function onSubmit(data: JointFormValues) {
@@ -307,27 +278,27 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
           <Card>
             <CardHeader><CardTitle>Fase 1: Soldagem de Raiz</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <CopyableField fieldName="rootCR" label="CR de Raiz" />
-              <CopyableField fieldName="rootStamp" label="Sinete de Raiz" />
-              <CopyableField fieldName="rootEPS" label="EPS de Raiz" />
+              <FieldWithCopyPaste fieldName="rootCR" label="CR de Raiz" />
+              <FieldWithCopyPaste fieldName="rootStamp" label="Sinete de Raiz" />
+              <FieldWithCopyPaste fieldName="rootEPS" label="EPS de Raiz" />
               <FormField control={form.control} name="rootDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Raiz</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Fase 2: Soldagem de Enchimento</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <CopyableField fieldName="fillingCR" label="CR de Enchimento" />
-              <CopyableField fieldName="fillingStamp" label="Sinete de Enchimento" />
-              <CopyableField fieldName="fillingEPS" label="EPS de Enchimento" />
+              <FieldWithCopyPaste fieldName="fillingCR" label="CR de Enchimento" />
+              <FieldWithCopyPaste fieldName="fillingStamp" label="Sinete de Enchimento" />
+              <FieldWithCopyPaste fieldName="fillingEPS" label="EPS de Enchimento" />
               <FormField control={form.control} name="fillingDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Enchimento</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Fase 3: Soldagem de Acabamento</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <CopyableField fieldName="finishingCR" label="CR de Acabamento" />
-              <CopyableField fieldName="finishingStamp" label="Sinete de Acabamento" />
-              <CopyableField fieldName="finishingEPS" label="EPS de Acabamento" />
+              <FieldWithCopyPaste fieldName="finishingCR" label="CR de Acabamento" />
+              <FieldWithCopyPaste fieldName="finishingStamp" label="Sinete de Acabamento" />
+              <FieldWithCopyPaste fieldName="finishingEPS" label="EPS de Acabamento" />
               <FormField control={form.control} name="finishingDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Acabamento</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>

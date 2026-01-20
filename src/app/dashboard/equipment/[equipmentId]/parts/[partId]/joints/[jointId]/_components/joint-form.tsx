@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { format } from 'date-fns';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Copy, ClipboardPaste } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -33,6 +33,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useFirestore, setDocumentNonBlocking } from '@/firebase';
 import { doc, Timestamp } from 'firebase/firestore';
+import { useState } from 'react';
 
 const NDT_STATUSES: NDTStatus[] = ['Aprovado', 'Reprovado', 'Pendente'];
 const JOINT_STATUSES: JointStatus[] = ['APROVADO', 'REJEITADO', 'PENDENTE', 'REPARADO'];
@@ -82,6 +83,8 @@ export function JointForm({ joint, equipmentId, partId }: JointFormProps) {
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
+
+  const [clipboard, setClipboard] = useState<string | null>(null);
 
   const parseDate = (date: Timestamp | null | undefined): Date | undefined => {
     if (!date) return undefined;
@@ -195,6 +198,57 @@ export function JointForm({ joint, equipmentId, partId }: JointFormProps) {
     </Popover>
   );
 
+  const FieldWithCopyPaste = ({ fieldName, label }: { fieldName: keyof JointFormValues, label: string }) => (
+    <FormField
+      control={form.control}
+      name={fieldName}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel>{label}</FormLabel>
+          <div className="flex items-center gap-2">
+            <FormControl>
+              <Input {...field} value={field.value ?? ''} />
+            </FormControl>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 flex-shrink-0"
+              onClick={() => {
+                const value = field.value;
+                if (typeof value === 'string' && value.trim()) {
+                  setClipboard(value);
+                  toast({ title: 'Copiado!', description: `"${value}" pronto para colar.` });
+                } else {
+                   toast({ variant: 'destructive', title: 'Campo Vazio', description: 'Não há nada para copiar.' });
+                }
+              }}
+            >
+              <Copy className="h-4 w-4" />
+              <span className="sr-only">Copiar {label}</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 flex-shrink-0"
+              disabled={clipboard === null}
+              onClick={() => {
+                if (clipboard) {
+                  form.setValue(fieldName, clipboard, { shouldValidate: true });
+                }
+              }}
+            >
+              <ClipboardPaste className="h-4 w-4" />
+              <span className="sr-only">Colar em {label}</span>
+            </Button>
+          </div>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -223,27 +277,27 @@ export function JointForm({ joint, equipmentId, partId }: JointFormProps) {
           <Card>
             <CardHeader><CardTitle>Fase 1: Soldagem de Raiz</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <FormField name="rootCR" render={({ field }) => <FormItem><FormLabel>CR de Raiz</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>} />
-              <FormField name="rootStamp" render={({ field }) => <FormItem><FormLabel>Sinete de Raiz</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>} />
-              <FormField name="rootEPS" render={({ field }) => <FormItem><FormLabel>EPS de Raiz</FormLabel><FormControl><Input {...field} className="font-code" /></FormControl></FormItem>} />
+              <FieldWithCopyPaste fieldName="rootCR" label="CR de Raiz" />
+              <FieldWithCopyPaste fieldName="rootStamp" label="Sinete de Raiz" />
+              <FieldWithCopyPaste fieldName="rootEPS" label="EPS de Raiz" />
               <FormField control={form.control} name="rootDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Raiz</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Fase 2: Soldagem de Enchimento</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <FormField name="fillingCR" render={({ field }) => <FormItem><FormLabel>CR de Enchimento</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>} />
-              <FormField name="fillingStamp" render={({ field }) => <FormItem><FormLabel>Sinete de Enchimento</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>} />
-              <FormField name="fillingEPS" render={({ field }) => <FormItem><FormLabel>EPS de Enchimento</FormLabel><FormControl><Input {...field} className="font-code" /></FormControl></FormItem>} />
+              <FieldWithCopyPaste fieldName="fillingCR" label="CR de Enchimento" />
+              <FieldWithCopyPaste fieldName="fillingStamp" label="Sinete de Enchimento" />
+              <FieldWithCopyPaste fieldName="fillingEPS" label="EPS de Enchimento" />
               <FormField control={form.control} name="fillingDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Enchimento</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>
           <Card>
             <CardHeader><CardTitle>Fase 3: Soldagem de Acabamento</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <FormField name="finishingCR" render={({ field }) => <FormItem><FormLabel>CR de Acabamento</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>} />
-              <FormField name="finishingStamp" render={({ field }) => <FormItem><FormLabel>Sinete de Acabamento</FormLabel><FormControl><Input {...field} /></FormControl></FormItem>} />
-              <FormField name="finishingEPS" render={({ field }) => <FormItem><FormLabel>EPS de Acabamento</FormLabel><FormControl><Input {...field} className="font-code" /></FormControl></FormItem>} />
+              <FieldWithCopyPaste fieldName="finishingCR" label="CR de Acabamento" />
+              <FieldWithCopyPaste fieldName="finishingStamp" label="Sinete de Acabamento" />
+              <FieldWithCopyPaste fieldName="finishingEPS" label="EPS de Acabamento" />
               <FormField control={form.control} name="finishingDate" render={({ field }) => <FormItem className="flex flex-col"><FormLabel>Data de Acabamento</FormLabel><DatePickerField field={field} /><FormMessage /></FormItem>} />
             </CardContent>
           </Card>
@@ -259,7 +313,7 @@ export function JointForm({ joint, equipmentId, partId }: JointFormProps) {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
-                      name={\`\${ndt}Status\` as 'vaStatus' | 'evsStatus' | 'lpStatus' | 'rxStatus' | 'usStatus'}
+                      name={`\'\'\'${ndt}Status\'\'\'' as 'vaStatus' | 'evsStatus' | 'lpStatus' | 'rxStatus' | 'usStatus'}
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>{labels[ndt]}: Status</FormLabel>
@@ -272,7 +326,7 @@ export function JointForm({ joint, equipmentId, partId }: JointFormProps) {
                     />
                      <FormField
                         control={form.control}
-                        name={\`\${ndt}Date\` as 'vaDate' | 'evsDate' | 'lpDate' | 'rxDate' | 'usDate'}
+                        name={`\'\'\'${ndt}Date\'\'\'' as 'vaDate' | 'evsDate' | 'lpDate' | 'rxDate' | 'usDate'}
                         render={({ field }) => (
                           <FormItem className="flex flex-col">
                             <FormLabel>Data</FormLabel>
