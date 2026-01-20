@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -46,9 +47,9 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
-    const success = await login(values.email, values.password);
-    if (!success) {
-      setError('Credenciais inválidas. Verifique o e-mail e a senha e certifique-se de que os usuários de demonstração foram criados no Firebase Authentication.');
+    const result = await login(values.email, values.password);
+    if (!result.success) {
+      setError(result.error || 'Credenciais inválidas. Verifique o e-mail e a senha.');
       form.reset({ email: values.email, password: ''});
     }
   }
@@ -73,7 +74,7 @@ export default function LoginPage() {
                   <FormItem>
                     <FormLabel>E-mail</FormLabel>
                     <FormControl>
-                      <Input placeholder="ex: james.rasouza@company.com" {...field} />
+                      <Input placeholder="ex: seu.email@company.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -110,19 +111,16 @@ export default function LoginPage() {
             </form>
           </Form>
         </CardContent>
-        <CardFooter>
-          <Card className="w-full bg-secondary p-4 text-sm">
-            <CardTitle className="text-base mb-2">Credenciais de Demonstração:</CardTitle>
-            <p className="mb-2 text-muted-foreground">Use um dos e-mails e senhas abaixo para fazer login.</p>
-            <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-              <li><span className="font-semibold text-foreground">E-mail:</span> james.rasouza@company.com, <span className="font-semibold text-foreground">Senha:</span> James12345</li>
-              <li><span className="font-semibold text-foreground">E-mail:</span> jeovan.g@company.com, <span className="font-semibold text-foreground">Senha:</span> Jeovan12345</li>
-              <li><span className="font-semibold text-foreground">E-mail:</span> lucior@company.com, <span className="font-semibold text-foreground">Senha:</span> Lucio12345</li>
-            </ul>
-             <p className="mt-4 text-xs text-muted-foreground">
-              **Aviso:** Para que o login funcione, você **deve** primeiro criar estes usuários no seu painel do Firebase Authentication (Authentication &gt; Users &gt; Add user).
+        <CardFooter className="flex justify-center">
+            <p className="text-sm text-muted-foreground">
+                Não tem uma conta?{' '}
+                <Link
+                    href="/register"
+                    className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                    Registre-se aqui.
+                </Link>
             </p>
-          </Card>
         </CardFooter>
       </Card>
     </div>

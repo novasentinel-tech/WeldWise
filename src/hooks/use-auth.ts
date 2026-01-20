@@ -12,8 +12,9 @@ import {
 import { 
   signInWithEmailAndPassword,
   signOut,
+  createUserWithEmailAndPassword,
 } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
+import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import type { UserProfile } from '@/lib/types';
 
 export const useAuth = () => {
@@ -29,18 +30,48 @@ export const useAuth = () => {
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userDocRef);
 
   const login = useCallback(
-    async (email: string, pass: string): Promise<boolean> => {
+    async (email: string, pass: string): Promise<{success: boolean, error?: string}> => {
       try {
         await signInWithEmailAndPassword(auth, email, pass);
         router.push('/dashboard');
-        return true;
+        return { success: true };
       } catch (error) {
-        // Do not log the error to the console, as it triggers the Next.js error overlay.
-        // The calling component is responsible for showing a user-friendly message.
-        return false;
+        return { success: false, error: 'Credenciais inválidas. Verifique o e-mail e a senha.' };
       }
     },
     [auth, router]
+  );
+
+  const signUp = useCallback(
+    async (fullName: string, email: string, pass: string): Promise<{success: boolean, error?: string}> => {
+      if (!firestore) return {success: false, error: 'Firestore não está disponível'};
+      try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+        const createdUser = userCredential.user;
+
+        const newUserProfile: UserProfile = {
+          id: createdUser.uid,
+          fullName,
+          email,
+          username: email.split('@')[0], // Simple username generation from email
+          department: 'Controle de Qualidade', // Default value for new users
+          role: 'Inspetor', // Default role for new users
+          lastLogin: Timestamp.now(),
+        };
+
+        // Create the user document in Firestore
+        await setDoc(doc(firestore, 'users', createdUser.uid), newUserProfile);
+        
+        router.push('/dashboard');
+        return { success: true };
+      } catch (error: any) {
+        if (error.code === 'auth/email-already-in-use') {
+          return { success: false, error: 'Este e-mail já está em uso por outra conta.' };
+        }
+        return { success: false, error: 'Falha ao registrar. Verifique os dados e tente novamente.' };
+      }
+    },
+    [auth, firestore, router]
   );
 
   const logout = useCallback(async () => {
@@ -57,5 +88,5 @@ export const useAuth = () => {
       ...firebaseUser
   } : null;
 
-  return { user, login, logout, loading };
+  return { user, login, logout, signUp, loading };
 };
