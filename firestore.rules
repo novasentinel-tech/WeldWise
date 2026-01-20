@@ -46,6 +46,13 @@ service cloud.firestore {
       allow delete: if isOwner(userId) && resource != null;
     }
 
+    // This rule is added to specifically support collectionGroup queries on 'joints'.
+    // It allows any authenticated user to list documents from any 'joints' collection,
+    // which is required for the main dashboard's "Visão Geral" statistics.
+    match /{path=**}/joints/{jointId} {
+      allow get, list: if isSignedIn();
+    }
+
     match /projects/{projectId} {
       allow get, list, create: if isSignedIn();
       allow update, delete: if isSignedIn() && resource != null;
@@ -67,5 +74,3 @@ service cloud.firestore {
     }
   }
 }
-
-    
