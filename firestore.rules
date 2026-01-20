@@ -46,30 +46,26 @@ service cloud.firestore {
       allow delete: if isOwner(userId) && resource != null;
     }
 
-    // This rule is added to specifically support collectionGroup queries on 'joints'.
-    // It allows any authenticated user to list documents from any 'joints' collection,
-    // which is required for the main dashboard's "Visão Geral" statistics.
+    // This single rule now governs all access to the 'joints' collection group.
+    // It allows any authenticated user to read (get, list) and write (create, update, delete)
+    // to any document in any 'joints' collection. This is required for the main dashboard's
+    // collection group query to function correctly.
     match /{path=**}/joints/{jointId} {
-      allow get, list: if isSignedIn();
+      allow read, write: if isSignedIn();
     }
 
     match /projects/{projectId} {
-      allow get, list, create: if isSignedIn();
-      allow update, delete: if isSignedIn() && resource != null;
+      allow read, write: if isSignedIn();
 
       match /equipments/{equipmentId} {
-        allow get, list, create: if isSignedIn();
-        allow update, delete: if isSignedIn() && resource != null;
+        allow read, write: if isSignedIn();
 
         match /parts/{partId} {
-          allow get, list, create: if isSignedIn();
-          allow update, delete: if isSignedIn() && resource != null;
+          allow read, write: if isSignedIn();
 
-          match /joints/{jointId} {
-            // "list" is handled by the collection group rule above to avoid conflicts.
-            allow get, create: if isSignedIn();
-            allow update, delete: if isSignedIn() && resource != null;
-          }
+          // The specific 'joints' match has been removed from here.
+          // All access control for joints is now handled by the
+          // collection group rule above to prevent conflicts.
         }
       }
     }
