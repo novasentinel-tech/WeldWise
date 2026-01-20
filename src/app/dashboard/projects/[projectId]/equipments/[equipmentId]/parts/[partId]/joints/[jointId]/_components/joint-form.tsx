@@ -126,44 +126,64 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
   });
 
   const handlePointerDown = (fieldName: keyof JointFormValues) => {
+    // If a copy timer is already running, clear it.
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+
+    // If we're in paste mode, a down-press on another field should not start a new copy timer.
+    // It should wait for the pointer-up to trigger the paste.
     if (clipboard && clipboard.sourceField !== fieldName) {
       return;
     }
-    if (clipboard && clipboard.sourceField === fieldName) {
-      setClipboard(null);
-    }
 
-    const value = form.getValues(fieldName);
-    if (typeof value !== 'string' || !value.trim()) return;
-
+    // Start a new timer to copy the value.
     holdTimerRef.current = setTimeout(() => {
-      setClipboard({ value, sourceField: fieldName });
-      toast({
-        title: 'Valor Copiado!',
-        description: `Clique em outro campo para colar "${value}".`,
-      });
-      holdTimerRef.current = null;
-    }, 500);
+      const value = form.getValues(fieldName);
+      // Only copy if there's a non-empty string value.
+      if (typeof value === 'string' && value.trim()) {
+        setClipboard({ value, sourceField: fieldName });
+        toast({
+          title: 'Valor Copiado!',
+          description: `Clique em outro campo para colar "${value}".`,
+        });
+      }
+      holdTimerRef.current = null; // Timer has fired, so nullify it.
+    }, 1000); // 1 second hold delay.
   };
 
   const handlePointerUp = (fieldName: keyof JointFormValues) => {
+    // Check if the timer is still running. If so, it was a short click.
     if (holdTimerRef.current) {
       clearTimeout(holdTimerRef.current);
       holdTimerRef.current = null;
 
-      if (clipboard && clipboard.sourceField !== fieldName) {
-        form.setValue(fieldName, clipboard.value, { shouldValidate: true });
-        setClipboard(null);
+      // If a value is in the clipboard, this click is either a paste or a cancel.
+      if (clipboard) {
+        if (clipboard.sourceField === fieldName) {
+          // A quick click on the *source* field cancels the copy mode.
+          setClipboard(null);
+          toast({ title: 'Cópia cancelada.' });
+        } else {
+          // A quick click on a *different* field pastes the value.
+          form.setValue(fieldName, clipboard.value, { shouldValidate: true });
+          setClipboard(null); // Clear clipboard after pasting.
+        }
       }
+      // If clipboard is null, a short click just focuses the input as normal.
     }
+    // If holdTimerRef.current is null here, it means a long press just finished. Do nothing on pointer up.
   };
 
   const handlePointerLeave = () => {
+    // If the pointer leaves the input while holding, cancel the copy timer.
     if (holdTimerRef.current) {
       clearTimeout(holdTimerRef.current);
       holdTimerRef.current = null;
     }
   };
+
 
   const CopyableField = ({ fieldName, label }: { fieldName: keyof JointFormValues, label: string }) => (
     <FormItem>
