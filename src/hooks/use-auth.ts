@@ -35,7 +35,8 @@ export const useAuth = () => {
         router.push('/dashboard');
         return true;
       } catch (error) {
-        console.error("Login Error:", error);
+        // Do not log the error to the console, as it triggers the Next.js error overlay.
+        // The calling component is responsible for showing a user-friendly message.
         return false;
       }
     },
