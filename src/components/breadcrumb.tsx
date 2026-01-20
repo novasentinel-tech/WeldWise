@@ -24,45 +24,49 @@ export function Breadcrumbs() {
     return null; // Don't show on root dashboard
   }
 
-   const breadcrumbItems = segments.map((segment, index) => {
-    const href = '/' + segments.slice(0, index + 1).join('/');
-    const isLast = index === segments.length - 1;
-    let name = segment;
+   const breadcrumbItems = segments
+    .map((segment, index) => {
+      // This is a heuristic to check if a segment is likely a Firestore ID
+      const isLikelyId = segment.length > 15 && /^[a-zA-Z0-9]+$/.test(segment);
+      if (isLikelyId) {
+        return null;
+      }
 
-    if (BREADCRUMB_NAME_MAP[segment]) {
-      name = BREADCRUMB_NAME_MAP[segment];
-    }
-    
-    return { href, name, isLast };
-  });
+      const name = BREADCRUMB_NAME_MAP[segment] || segment;
+      const href = '/' + segments.slice(0, index + 1).join('/');
+      
+      return { href, name };
+    })
+    .filter((item): item is { href: string; name: string } => item !== null);
 
   return (
     <nav aria-label="Breadcrumb" className="hidden md:flex text-sm font-medium text-muted-foreground">
       <ol className="flex items-center space-x-2">
-        {breadcrumbItems.map((breadcrumb, index) => (
-          <Fragment key={breadcrumb.href}>
-            <li>
-              <Link
-                href={breadcrumb.href}
-                className={cn(
-                  'hover:text-primary',
-                  breadcrumb.isLast ? 'text-foreground font-semibold' : ''
-                )}
-                aria-current={breadcrumb.isLast ? 'page' : undefined}
-              >
-                {breadcrumb.name}
-              </Link>
-            </li>
-            {!breadcrumb.isLast && (
+        {breadcrumbItems.map((breadcrumb, index) => {
+          const isLast = index === breadcrumbItems.length - 1;
+          return (
+            <Fragment key={breadcrumb.href}>
               <li>
-                <ChevronRight className="h-4 w-4" />
+                <Link
+                  href={breadcrumb.href}
+                  className={cn(
+                    'hover:text-primary',
+                    isLast ? 'text-foreground font-semibold' : ''
+                  )}
+                  aria-current={isLast ? 'page' : undefined}
+                >
+                  {breadcrumb.name}
+                </Link>
               </li>
-            )}
-          </Fragment>
-        ))}
+              {!isLast && (
+                <li>
+                  <ChevronRight className="h-4 w-4" />
+                </li>
+              )}
+            </Fragment>
+          );
+        })}
       </ol>
     </nav>
   );
 }
-
-    
