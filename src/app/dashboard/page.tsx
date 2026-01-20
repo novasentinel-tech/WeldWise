@@ -7,7 +7,7 @@ import { collection, collectionGroup, query, where } from 'firebase/firestore';
 import type { Joint, Project } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { AlertTriangle, CheckCircle, Clock, Wrench, Unplug, HardHat, FolderKanban, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Clock, Wrench, Unplug, HardHat, FolderKanban } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import {
   Select,
@@ -130,7 +130,7 @@ function DashboardContent({ projectId }: { projectId: string | null }) {
 }
 
 export default function OverviewPage() {
-    const { user, loading: isAuthLoading } = useAuth();
+    const { loading: isAuthLoading } = useAuth();
     const firestore = useFirestore();
     const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
@@ -163,23 +163,6 @@ export default function OverviewPage() {
                  </div>
                  <Skeleton className="h-96 w-full" />
             </div>
-        )
-    }
-
-    // For non-admin users, show a restricted access message.
-    if (user?.role !== 'Admin') {
-        return (
-            <Card className="flex flex-col items-center justify-center p-10 text-center">
-                <CardHeader>
-                    <div className="mx-auto rounded-full bg-destructive/10 p-4">
-                        <ShieldAlert className="h-12 w-12 text-destructive" />
-                    </div>
-                    <CardTitle className="mt-4">Acesso Restrito</CardTitle>
-                    <CardDescription>
-                        Esta página de Visão Geral só pode ser acessada por Administradores.
-                    </CardDescription>
-                </CardHeader>
-            </Card>
         )
     }
 

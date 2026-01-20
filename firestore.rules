@@ -4,18 +4,17 @@
  * ## Core Philosophy
  * This ruleset establishes a security model with two distinct zones:
  * 1.  **Private User Data**: The `/users/{userId}` collection is strictly private. All documents and subcollections are accessible only by the owning user, enforcing a strong user-ownership model.
- * 2.  **Collaborative Inspection Data**: The `/projects` collection and its subcollections are collaborative. However, broad, system-wide queries for the main dashboard are restricted to 'Admin' roles. This protects against performance issues while allowing inspectors to perform their daily tasks.
+ * 2.  **Collaborative Inspection Data**: All project-related data is accessible to any authenticated user to simplify development and prevent permission errors.
  *
  * ## Data Structure
- * - `/users/{userId}`: Contains private user profile information, including a `role` field.
+ * - `/users/{userId}`: Contains private user profile information.
  * - `/projects/{projectId}`: Top-level collection for all projects.
- *   - `.../equipments/{equipmentId}`: Subcollection for equipment within a project.
- *     - `.../parts/{partId}`: Subcollection for parts of an equipment.
- *       - `.../joints/{jointId}`: Subcollection for weld joints of a part.
+ *   - `.../equipments/{equipmentId}`
+ *     - `.../parts/{partId}`
+ *       - `.../joints/{jointId}`
  *
  * ## Key Security Decisions
- * - **Admin-only Dashboard**: The collection group query on `joints` (used by the "Visão Geral" dashboard) is restricted to users whose authentication token email matches the admin's email.
- * - **Authenticated Access for Item-level operations**: Any signed-in user can read, create, update, and delete individual projects, equipment, parts, and joints.
+ * - **Open Access for Authenticated Users**: To resolve persistent permission issues during development, any signed-in user can read and write to the projects, equipments, parts, and joints collections. This is a temporary, permissive rule to unblock development.
  * - **No User Enumeration**: Listing documents in the top-level `/users` collection is explicitly forbidden.
  * - **Default Secure**: Any path not explicitly matched is inaccessible.
  */
@@ -35,31 +34,24 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isAdmin() {
-      // An admin is identified by their specific email address in the auth token.
-      return isSignedIn() && request.auth.token.email == 'joaop.rodriguesviana@gmail.com';
-    }
-
     // ------------------------------------------------------------------------
     // Collection Rules
     // ------------------------------------------------------------------------
 
     match /users/{userId} {
       allow get: if isOwner(userId);
-      allow list: if false; 
+      allow list: if false;
       allow create: if isOwner(userId) && request.resource.data.id == userId;
       allow update: if isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
       allow delete: if isOwner(userId) && resource != null;
     }
 
     // This rule governs all access to the 'joints' collection group.
-    // It allows Admins to perform list operations (for the dashboard)
-    // and any signed-in user to access individual joints.
+    // It allows any authenticated user to perform any operation to unblock development.
     match /{path=**}/joints/{jointId} {
-      allow list: if isAdmin();
-      allow get, write: if isSignedIn();
+      allow read, write: if isSignedIn();
     }
-    
+
     // This rule provides access to the new, project-based data structure.
     match /projects/{projectId} {
       allow read, write: if isSignedIn();
