@@ -1,0 +1,115 @@
+/**
+ * # Firestore Security Rules: Weld Inspection System
+ *
+ * ## Core Philosophy
+ * This ruleset establishes a security model with two distinct zones:
+ * 1.  **Private User Data**: The `/users/{userId}` collection is strictly private. All documents and subcollections are accessible only by the owning user, enforcing a strong user-ownership model.
+ * 2.  **Collaborative Inspection Data**: The `/equipments` collection and all its subcollections (`parts`, `joints`) are treated as a collaborative workspace. Any authenticated user (e.g., an inspector) can read, create, update, and delete this data. This approach is designed for teams where multiple inspectors work on shared equipment and inspection records, prioritizing flexibility and ease of contribution during the prototyping phase.
+ *
+ * ## Data Structure
+ * - `/users/{userId}`: Contains private user profile information. Access is controlled by matching the authenticated user's UID with the `{userId}` wildcard.
+ * - `/equipments/{equipmentId}`: A top-level collection for all equipment.
+ *   - `.../parts/{partId}`: A subcollection for parts belonging to a specific equipment.
+ *     - `.../joints/{jointId}`: A subcollection for weld joints belonging to a specific part.
+ *
+ * ## Key Security Decisions
+ * - **No User Enumeration**: Listing documents in the top-level `/users` collection is explicitly forbidden to protect user privacy.
+ * - **Authenticated Access for Shared Data**: All read and write operations on the `/equipments` data tree require the user to be signed in. This prevents anonymous or unauthorized access while allowing any team member to contribute.
+ * - **Default Secure**: Any path not explicitly matched is inaccessible by default.
+ *
+ * ## Denormalization for Authorization
+ * - **User Ownership**: The user's UID in the path (`/users/{userId}`) is the sole key for authorization, making checks fast and simple without needing to read the document's content.
+ * - **Relational Integrity**: To ensure data consistency in the nested structure, rules on subcollections validate that new documents contain a foreign key (`equipmentId`, `partId`) that matches the parent document in the path. This check is performed only on fields critical for authorization and data relationships, maintaining flexibility for other schema fields.
+ *
+ * ## Structural Segregation
+ * User-private data (`/users`) is stored in a completely separate collection from the collaborative inspection data (`/equipments`). This clear separation simplifies rule logic and makes it impossible for queries on shared data to accidentally leak private user information.
+ */
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------------
+    // Helper Functions
+    // ------------------------------------------------------------------------
+
+    /**
+     * Returns true if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Returns true if the authenticated user's UID matches the provided userId.
+     * This is the core function for enforcing document ownership.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ------------------------------------------------------------------------
+    // Collection Rules
+    // ------------------------------------------------------------------------
+
+    /**
+     * @description Manages user profile data, which is private to each user.
+     * @path /users/{userId}
+     * @allow A user (create)s their own profile document, e.g., POST /users/abc-123 with auth.uid = 'abc-123'.
+     * @deny A user 'def-456' attempts to (get) the profile of user 'abc-123'.
+     * @principle Restricts access to a user's own data tree, enforcing strict ownership.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Prevents user enumeration for privacy.
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Manages top-level equipment records. This data is collaborative.
+     * @path /equipments/{equipmentId}
+     * @allow A signed-in inspector (create)s a new equipment record for the team.
+     * @deny An unauthenticated user attempts to (delete) an equipment record.
+     * @principle Provides collaborative read/write access to all signed-in users for shared data.
+     */
+    match /equipments/{equipmentId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && resource != null;
+      allow delete: if isSignedIn() && resource != null;
+    }
+
+    /**
+     * @description Manages equipment parts, nested under their parent equipment.
+     * @path /equipments/{equipmentId}/parts/{partId}
+     * @allow A signed-in inspector (update)s a part's details within an equipment.
+     * @deny An unauthenticated user attempts to (list) parts for an equipment.
+     * @principle Enforces relational integrity by ensuring parts are created under the correct equipment.
+     */
+    match /equipments/{equipmentId}/parts/{partId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.equipmentId == equipmentId;
+      allow update: if isSignedIn() && resource != null && request.resource.data.equipmentId == resource.data.equipmentId;
+      allow delete: if isSignedIn() && resource != null;
+    }
+
+    /**
+     * @description Manages weld joints, nested under their parent part.
+     * @path /equipments/{equipmentId}/parts/{partId}/joints/{jointId}
+     * @allow A signed-in inspector (create)s a new joint inspection record for a specific part.
+     * @deny An unauthenticated user attempts to (get) a specific joint record.
+     * @principle Provides collaborative access and validates the relationship between a joint and its parent part.
+     */
+    match /equipments/{equipmentId}/parts/{partId}/joints/{jointId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.partId == partId;
+      allow update: if isSignedIn() && resource != null && request.resource.data.partId == resource.data.partId;
+      allow delete: if isSignedIn() && resource != null;
+    }
+  }
+}

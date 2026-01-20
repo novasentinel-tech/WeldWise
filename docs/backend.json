@@ -1,0 +1,336 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents an inspector user within the weld inspection system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "username": {
+          "type": "string",
+          "description": "User's login username."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "User's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "department": {
+          "type": "string",
+          "description": "Department the user belongs to."
+        },
+        "role": {
+          "type": "string",
+          "description": "User's role within the system (e.g., inspector, supervisor, admin)."
+        },
+        "lastLogin": {
+          "type": "string",
+          "description": "Date and time of the user's last login.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "username",
+        "fullName",
+        "email",
+        "department",
+        "role",
+        "lastLogin"
+      ]
+    },
+    "Equipment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Equipment",
+      "type": "object",
+      "description": "Represents a piece of equipment being inspected.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Equipment entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the equipment."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "Part": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Part",
+      "type": "object",
+      "description": "Represents a part of a specific equipment.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Part entity."
+        },
+        "equipmentId": {
+          "type": "string",
+          "description": "Reference to Equipment. (Relationship: Equipment 1:N Part)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the part."
+        }
+      },
+      "required": [
+        "id",
+        "equipmentId",
+        "name"
+      ]
+    },
+    "Joint": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Joint",
+      "type": "object",
+      "description": "Represents a weld joint on a specific part.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Joint entity."
+        },
+        "partId": {
+          "type": "string",
+          "description": "Reference to Part. (Relationship: Part 1:N Joint)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name or number of the joint (e.g., 'Junta 001')."
+        },
+        "rootCR": {
+          "type": "string",
+          "description": "Consumable reference (CR) for the root welding process."
+        },
+        "fillingCR": {
+          "type": "string",
+          "description": "Consumable reference (CR) for the filling welding process."
+        },
+        "finishingCR": {
+          "type": "string",
+          "description": "Consumable reference (CR) for the finishing welding process."
+        },
+        "rootStamp": {
+          "type": "string",
+          "description": "Signature or SINETE of the welder who performed the root welding."
+        },
+        "fillingStamp": {
+          "type": "string",
+          "description": "Signature or SINETE of the welder who performed the filling welding."
+        },
+        "finishingStamp": {
+          "type": "string",
+          "description": "Signature or SINETE of the welder who performed the finishing welding."
+        },
+        "rootDate": {
+          "type": "string",
+          "description": "Date of the root welding process.",
+          "format": "date-time"
+        },
+        "fillingDate": {
+          "type": "string",
+          "description": "Date of the filling welding process.",
+          "format": "date-time"
+        },
+        "finishingDate": {
+          "type": "string",
+          "description": "Date of the finishing welding process.",
+          "format": "date-time"
+        },
+        "rootEPS": {
+          "type": "string",
+          "description": "Welding Procedure Specification (EPS) document for the root welding process."
+        },
+        "fillingEPS": {
+          "type": "string",
+          "description": "Welding Procedure Specification (EPS) document for the filling welding process."
+        },
+        "finishingEPS": {
+          "type": "string",
+          "description": "Welding Procedure Specification (EPS) document for the finishing welding process."
+        },
+        "vaStatus": {
+          "type": "string",
+          "description": "Status of the Visual Adjustment (VA) inspection (Aprovado, Reprovado, Pendente)."
+        },
+        "vaDate": {
+          "type": "string",
+          "description": "Date of the Visual Adjustment (VA) inspection.",
+          "format": "date-time"
+        },
+        "evsStatus": {
+          "type": "string",
+          "description": "Status of the Ensayo Visual de Solda (EVS) inspection (Aprovado, Reprovado, Pendente)."
+        },
+        "evsDate": {
+          "type": "string",
+          "description": "Date of the Ensayo Visual de Solda (EVS) inspection.",
+          "format": "date-time"
+        },
+        "lpStatus": {
+          "type": "string",
+          "description": "Status of the Liquidos Penetrantes (LP) inspection (Aprovado, Reprovado, Pendente)."
+        },
+        "lpDate": {
+          "type": "string",
+          "description": "Date of the Liquidos Penetrantes (LP) inspection.",
+          "format": "date-time"
+        },
+        "rxStatus": {
+          "type": "string",
+          "description": "Status of the Raio-X (RX) inspection (Aprovado, Reprovado, Pendente)."
+        },
+        "rxDate": {
+          "type": "string",
+          "description": "Date of the Raio-X (RX) inspection.",
+          "format": "date-time"
+        },
+        "usStatus": {
+          "type": "string",
+          "description": "Status of the Ultrassom (US) inspection (Aprovado, Reprovado, Pendente)."
+        },
+        "usDate": {
+          "type": "string",
+          "description": "Date of the Ultrassom (US) inspection.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Overall status of the joint (APROVADO, REJEITADO, PENDENTE, REPARADO)."
+        },
+        "observations": {
+          "type": "string",
+          "description": "Inspector's observations about the joint."
+        }
+      },
+      "required": [
+        "id",
+        "partId",
+        "name",
+        "rootCR",
+        "fillingCR",
+        "finishingCR",
+        "rootStamp",
+        "fillingStamp",
+        "finishingStamp",
+        "rootDate",
+        "fillingDate",
+        "finishingDate",
+        "rootEPS",
+        "fillingEPS",
+        "finishingEPS",
+        "vaStatus",
+        "vaDate",
+        "evsStatus",
+        "evsDate",
+        "lpStatus",
+        "lpDate",
+        "rxStatus",
+        "rxDate",
+        "usStatus",
+        "usDate",
+        "status",
+        "observations"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. This collection uses path-based ownership for private user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, obtained from Firebase Authentication."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/equipments/{equipmentId}",
+        "definition": {
+          "entityName": "Equipment",
+          "schema": {
+            "$ref": "#/backend/entities/Equipment"
+          },
+          "description": "Stores equipment data. Top-level collection.",
+          "params": [
+            {
+              "name": "equipmentId",
+              "description": "The unique identifier for the equipment."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/equipments/{equipmentId}/parts/{partId}",
+        "definition": {
+          "entityName": "Part",
+          "schema": {
+            "$ref": "#/backend/entities/Part"
+          },
+          "description": "Stores part data, related to a specific equipment. Uses path-based ownership.",
+          "params": [
+            {
+              "name": "equipmentId",
+              "description": "The unique identifier for the equipment."
+            },
+            {
+              "name": "partId",
+              "description": "The unique identifier for the part."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/equipments/{equipmentId}/parts/{partId}/joints/{jointId}",
+        "definition": {
+          "entityName": "Joint",
+          "schema": {
+            "$ref": "#/backend/entities/Joint"
+          },
+          "description": "Stores joint data, related to a specific part. Uses path-based ownership.",
+          "params": [
+            {
+              "name": "equipmentId",
+              "description": "The unique identifier for the equipment."
+            },
+            {
+              "name": "partId",
+              "description": "The unique identifier for the part."
+            },
+            {
+              "name": "jointId",
+              "description": "The unique identifier for the joint."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "Given the user's input indicating a large number of 'Joints' (+2000), it's important to optimize for scalability and query performance within Firestore. The proposed structure leverages hierarchical paths to maintain relationships between Equipment, Parts, and Joints, which are critical for the application's data model. To address the user's specific concern about the number of joints, we implement a design that supports efficient retrieval and management of this large dataset. By maintaining the Equipment -> Part -> Joint hierarchy, the data can be queried and filtered at each level, ensuring that the application can handle the scale effectively. Access control is based on path-based ownership.\n\n**Authorization Independence via Denormalization:** Authorization checks are simplified, as access is primarily determined by the path structure. For example, retrieving joints associated with a specific part is direct and doesn't require complex `get()` operations or permission checks. Although not explicitly specified, if collaborative access is required, a 'members' map could be added to the 'Equipment' document, and this map would need to be denormalized to the 'Part' and 'Joint' documents to ensure authorization independence.\n\n**QAPs (Rules are not Filters):** The proposed structure enables secure list operations through structural segregation. Each level of the hierarchy (Equipment, Part, Joint) is stored in its own collection or subcollection, which ensures that the security rules applied to each level are specific and efficient. List operations can be scoped to specific equipment or parts, and security rules can be written to ensure that only authorized users can access or modify the data. The data structure inherently supports the QAPs because the rules can precisely define which users can list documents at each level, preventing unauthorized access to the entire dataset."
+  }
+}
