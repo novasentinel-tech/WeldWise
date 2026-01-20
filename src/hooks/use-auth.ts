@@ -81,12 +81,16 @@ export const useAuth = () => {
     }
   }, [auth, router]);
 
-  const loading = isUserLoading || isProfileLoading;
+  const loading = isUserLoading || (!!firebaseUser && isProfileLoading);
   
-  const user = userProfile ? {
-      ...userProfile,
-      ...firebaseUser
-  } : null;
+  const user = firebaseUser
+    ? {
+        ...firebaseUser, // Base properties from auth
+        ...(userProfile || {} as UserProfile), // Properties from firestore profile, may be empty object
+        id: firebaseUser.uid, // Ensure ID is always the auth UID
+      }
+    : null;
+
 
   return { user, login, logout, signUp, loading };
 };

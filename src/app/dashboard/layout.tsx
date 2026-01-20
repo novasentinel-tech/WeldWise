@@ -58,7 +58,8 @@ export default function DashboardLayout({
     );
   }
   
-  const getInitials = (name: string) => {
+  const getInitials = (name?: string) => {
+    if (!name) return '';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   }
 
@@ -97,11 +98,11 @@ export default function DashboardLayout({
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-12 w-full justify-start gap-2 px-2">
                 <Avatar className="h-8 w-8">
-                  <AvatarFallback>{getInitials(user.fullName)}</AvatarFallback>
+                  <AvatarFallback>{user.fullName ? getInitials(user.fullName) : ''}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col items-start truncate">
-                  <span className="font-semibold">{user.fullName}</span>
-                  <span className="text-xs text-muted-foreground">{user.role}</span>
+                  <span className="font-semibold">{user.fullName || 'Carregando...'}</span>
+                  <span className="text-xs text-muted-foreground">{user.role || '...'}</span>
                 </div>
               </Button>
             </DropdownMenuTrigger>
