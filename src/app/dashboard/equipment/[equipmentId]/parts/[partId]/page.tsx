@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -53,11 +53,9 @@ function StatusBadge({ status }: { status: JointStatus }) {
   );
 }
 
-export default function PartJointsPage({
-  params: { equipmentId, partId },
-}: {
-  params: { equipmentId: string; partId: string };
-}) {
+export default function PartJointsPage() {
+  const params = useParams<{ equipmentId: string; partId: string }>();
+  const { equipmentId, partId } = params;
   const firestore = useFirestore();
 
   const partDocRef = useMemoFirebase(() =>

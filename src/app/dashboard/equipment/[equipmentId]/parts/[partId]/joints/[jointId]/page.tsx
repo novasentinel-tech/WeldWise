@@ -1,6 +1,6 @@
 'use client';
 
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { AiRecommendationDialog } from '@/components/ai-recommendation-dialog';
 import { Button } from '@/components/ui/button';
@@ -10,11 +10,9 @@ import { doc } from 'firebase/firestore';
 import type { Joint } from '@/lib/types';
 
 
-export default function JointDetailPage({
-  params: { equipmentId, partId, jointId },
-}: {
-  params: { equipmentId: string; partId: string; jointId: string };
-}) {
+export default function JointDetailPage() {
+  const params = useParams<{ equipmentId: string; partId: string; jointId: string }>();
+  const { equipmentId, partId, jointId } = params;
   const firestore = useFirestore();
 
   const jointDocRef = useMemoFirebase(() => 

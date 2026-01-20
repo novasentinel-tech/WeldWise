@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import {
   Card,
   CardContent,
@@ -17,11 +17,9 @@ import type { Equipment, Part } from '@/lib/types';
 import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query } from 'firebase/firestore';
 
-export default function EquipmentPartsPage({
-  params: { equipmentId },
-}: {
-  params: { equipmentId: string };
-}) {
+export default function EquipmentPartsPage() {
+  const params = useParams<{ equipmentId: string }>();
+  const equipmentId = params.equipmentId;
   const firestore = useFirestore();
 
   const equipmentDocRef = useMemoFirebase(() =>
