@@ -15,6 +15,7 @@ import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit } from 'lucide-
 import type { Joint, JointStatus, Part } from '@/lib/types';
 import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, collection, query } from 'firebase/firestore';
+import { AddJointDialog } from '@/components/add-joint-dialog';
 
 
 function StatusBadge({ status }: { status: JointStatus }) {
@@ -56,7 +57,7 @@ function StatusBadge({ status }: { status: JointStatus }) {
 function JointsList({ projectId, equipmentId, partId }: { projectId: string; equipmentId: string; partId: string; }) {
   const firestore = useFirestore();
   const jointsQuery = useMemoFirebase(() =>
-    query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints'))
+    firestore ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints')) : null
   , [firestore, projectId, equipmentId, partId]);
   
   const { data: joints, isLoading: isLoadingJoints } = useCollection<Joint>(jointsQuery);
@@ -126,7 +127,9 @@ function JointsList({ projectId, equipmentId, partId }: { projectId: string; equ
           <CardDescription>Esta peça ainda não possui juntas cadastradas.</CardDescription>
       </CardHeader>
       <CardContent>
-            <Button disabled>+ Adicionar Primeira Junta</Button>
+          <AddJointDialog projectId={projectId} equipmentId={equipmentId} partId={partId}>
+            <Button>+ Adicionar Primeira Junta</Button>
+          </AddJointDialog>
       </CardContent>
     </Card>
   );
@@ -175,7 +178,9 @@ export default function PartJointsPage() {
             Visualize e edite os detalhes de cada junta de solda.
           </p>
         </div>
-        <Button disabled>+ Nova Junta</Button>
+        <AddJointDialog projectId={projectId} equipmentId={equipmentId} partId={partId}>
+            <Button>+ Nova Junta</Button>
+        </AddJointDialog>
       </div>
       
        <JointsList projectId={projectId} equipmentId={equipmentId} partId={partId} />
