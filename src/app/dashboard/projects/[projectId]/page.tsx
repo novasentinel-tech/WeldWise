@@ -13,13 +13,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Factory, FileUp, AlertTriangle, RotateCw } from 'lucide-react';
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
 import type { Equipment, Project } from '@/lib/types';
 import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
 import { useEquipmentStore } from '@/store/equipment.store';
 import { fetchEquipments } from '@/domains/equipments/equipment.service';
 import { useCallback, useEffect, useState } from 'react';
+import { useProjectStore } from '@/store/project.store';
+import { fetchProjects } from '@/domains/projects/project.service';
 
 function EquipmentsList({ projectId }: { projectId: string }) {
     const equipments = useEquipmentStore(s => s.equipmentsByProject[projectId] || []);
@@ -153,22 +153,33 @@ function EquipmentsList({ projectId }: { projectId: string }) {
 export default function ProjectDetailsPage() {
   const params = useParams<{ projectId: string }>();
   const projectId = params.projectId;
-  const firestore = useFirestore();
+  
+  const { projects, isLoaded: areProjectsLoaded, setProjects } = useProjectStore();
+  const project = projects.find(p => p.id === projectId);
 
-  const projectDocRef = useMemoFirebase(() =>
-    (firestore && projectId) ? doc(firestore, 'projects', projectId) : null
-  , [firestore, projectId]);
-
-  const { data: project, isLoading: isLoadingProject } = useDoc<Project>(projectDocRef);
-  const invalidateProject = useEquipmentStore(s => s.invalidateProject);
+  const invalidateProjectEquipments = useEquipmentStore(s => s.invalidateProject);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  
+  useEffect(() => {
+    // If user deep-links and projects are not loaded, load them
+    if (!areProjectsLoaded) {
+      async function loadProjects() {
+        const fetchedProjects = await fetchProjects();
+        setProjects(fetchedProjects);
+      }
+      loadProjects();
+    }
+  }, [areProjectsLoaded, setProjects]);
+
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    invalidateProject(projectId);
+    invalidateProjectEquipments(projectId);
     // The useEffect in EquipmentsList will handle the reloading
     setTimeout(() => setIsRefreshing(false), 1000); // Visual feedback
   };
+
+  const isLoadingProject = !areProjectsLoaded;
 
   if (isLoadingProject || !projectId) {
     return (

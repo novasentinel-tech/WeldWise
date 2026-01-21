@@ -4,30 +4,38 @@ import { notFound, useParams } from 'next/navigation';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { JointForm } from './_components/joint-form';
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
-import type { Joint } from '@/lib/types';
-import { useSidebar } from '@/components/ui/sidebar';
 import { PanelLeftClose, PanelLeftOpen, Wand2 } from 'lucide-react';
 import { AiRecommendationDialog } from '@/components/ai-recommendation-dialog';
 import { DeleteJointDialog } from '@/components/delete-joint-dialog';
-
+import { useJointStore } from '@/store/joint.store';
+import { useEffect } from 'react';
+import { fetchJoints } from '@/domains/joints/joint.service';
+import { useSidebar } from '@/components/ui/sidebar';
 
 export default function JointDetailPage() {
   const params = useParams<{ projectId: string, equipmentId: string; partId: string; jointId: string }>();
   const { projectId, equipmentId, partId, jointId } = params;
-  const firestore = useFirestore();
   const { state: sidebarState, toggleSidebar } = useSidebar();
 
-  const jointDocRef = useMemoFirebase(() => 
-    (firestore && projectId && equipmentId && partId && jointId)
-      ? doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints', jointId) 
-      : null
-  , [firestore, projectId, equipmentId, partId, jointId]);
+  const { jointsByPart, isPartLoaded, setJoints } = useJointStore(s => ({
+    jointsByPart: s.jointsByPart,
+    isPartLoaded: s.jointsByPart[partId as string] !== undefined,
+    setJoints: s.setJoints,
+  }));
+  const joint = jointsByPart[partId as string]?.find(j => j.id === jointId);
 
-  const { data: joint, isLoading: isJointLoading } = useDoc<Joint>(jointDocRef);
+  useEffect(() => {
+    if (!isPartLoaded) {
+      async function load() {
+        const fetchedJoints = await fetchJoints(projectId as string, equipmentId as string, partId as string);
+        setJoints(partId as string, fetchedJoints);
+      }
+      load();
+    }
+  }, [isPartLoaded, projectId, equipmentId, partId, setJoints]);
 
-  const isLoading = !params || isJointLoading;
+
+  const isLoading = !joint;
 
   if (isLoading) {
     return (

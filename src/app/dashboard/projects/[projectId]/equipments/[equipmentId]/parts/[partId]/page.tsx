@@ -13,12 +13,12 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit, RotateCw } from 'lucide-react';
 import type { Joint, JointStatus, Part } from '@/lib/types';
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
 import { AddJointDialog } from '@/components/add-joint-dialog';
 import { useJointStore } from '@/store/joint.store';
 import { fetchJoints } from '@/domains/joints/joint.service';
 import { useCallback, useEffect, useState } from 'react';
+import { usePartStore } from '@/store/part.store';
+import { fetchParts } from '@/domains/parts/part.service';
 
 
 function StatusBadge({ status }: { status: JointStatus }) {
@@ -182,13 +182,24 @@ function JointsList({ projectId, equipmentId, partId }: { projectId: string; equ
 export default function PartJointsPage() {
   const params = useParams<{ projectId: string, equipmentId: string; partId: string }>();
   const { projectId, equipmentId, partId } = params;
-  const firestore = useFirestore();
 
-  const partDocRef = useMemoFirebase(() =>
-    (firestore && projectId && equipmentId && partId) ? doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId) : null
-  , [firestore, projectId, equipmentId, partId]);
+  const { partsByEquipment, isEquipmentLoaded, setParts } = usePartStore(s => ({
+    partsByEquipment: s.partsByEquipment,
+    isEquipmentLoaded: s.partsByEquipment[equipmentId as string] !== undefined,
+    setParts: s.setParts,
+  }));
+  const part = partsByEquipment[equipmentId as string]?.find(p => p.id === partId);
 
-  const { data: part, isLoading: isLoadingPart } = useDoc<Part>(partDocRef);
+  useEffect(() => {
+    if (!isEquipmentLoaded) {
+      async function load() {
+        const fetchedParts = await fetchParts(projectId as string, equipmentId as string);
+        setParts(equipmentId as string, fetchedParts);
+      }
+      load();
+    }
+  }, [isEquipmentLoaded, projectId, equipmentId, setParts]);
+
   const invalidatePart = useJointStore(s => s.invalidatePart);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -197,6 +208,8 @@ export default function PartJointsPage() {
     invalidatePart(partId);
     setTimeout(() => setIsRefreshing(false), 1000);
   };
+
+  const isLoadingPart = !part;
   
   if (isLoadingPart || !projectId || !equipmentId || !partId) {
      return (

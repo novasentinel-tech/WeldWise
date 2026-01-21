@@ -13,13 +13,13 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Cog, CheckCircle, AlertTriangle, Wrench, Clock, ChevronsRight, RotateCw } from 'lucide-react';
-import type { Equipment, Part } from '@/lib/types';
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import type { Part } from '@/lib/types';
 import { AddPartDialog } from '@/components/add-part-dialog';
 import { usePartStore } from '@/store/part.store';
 import { fetchParts } from '@/domains/parts/part.service';
 import { useCallback, useEffect, useState } from 'react';
+import { useEquipmentStore } from '@/store/equipment.store';
+import { fetchEquipments } from '@/domains/equipments/equipment.service';
 
 
 function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId: string }) {
@@ -176,13 +176,24 @@ function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId:
 export default function EquipmentPartsPage() {
   const params = useParams<{ projectId: string, equipmentId: string }>();
   const { projectId, equipmentId } = params;
-  const firestore = useFirestore();
 
-  const equipmentDocRef = useMemoFirebase(() =>
-    (firestore && projectId && equipmentId) ? doc(firestore, 'projects', projectId, 'equipments', equipmentId) : null
-  , [firestore, projectId, equipmentId]);
+  const { equipmentsByProject, isProjectLoaded, setEquipments } = useEquipmentStore(s => ({
+    equipmentsByProject: s.equipmentsByProject,
+    isProjectLoaded: s.equipmentsByProject[projectId as string] !== undefined,
+    setEquipments: s.setEquipments,
+  }));
+  const equipment = equipmentsByProject[projectId as string]?.find(e => e.id === equipmentId);
 
-  const { data: equipment, isLoading: isLoadingEquipment } = useDoc<Equipment>(equipmentDocRef);
+  useEffect(() => {
+    if (!isProjectLoaded) {
+      async function load() {
+        const fetchedEquipments = await fetchEquipments(projectId as string);
+        setEquipments(projectId as string, fetchedEquipments);
+      }
+      load();
+    }
+  }, [isProjectLoaded, projectId, setEquipments]);
+
   const invalidateEquipment = usePartStore(s => s.invalidateEquipment);
   const [isRefreshing, setIsRefreshing] = useState(false);
   
@@ -192,6 +203,8 @@ export default function EquipmentPartsPage() {
     // The useEffect in PartsList will handle the reloading
     setTimeout(() => setIsRefreshing(false), 1000); // Visual feedback
   };
+  
+  const isLoadingEquipment = !equipment;
 
   if (isLoadingEquipment || !projectId || !equipmentId) {
     return (
