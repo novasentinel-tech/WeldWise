@@ -27,7 +27,7 @@ import {
 
 import { useAuthStore } from '@/store/auth.store';
 import { Icons } from '@/components/icons';
-import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose, ArrowRightLeft, PanelLeftOpen } from 'lucide-react';
+import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose, ArrowRightLeft, PanelLeftOpen, FileText } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -105,6 +105,14 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   <Link href="/dashboard/import-export">
                     <ArrowRightLeft />
                     <span>Importar/Exportar</span>
+                  </Link>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+               <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/reports')} tooltip="Relatórios">
+                  <Link href="/dashboard/reports">
+                    <FileText />
+                    <span>Relatórios</span>
                   </Link>
                 </SidebarMenuButton>
             </SidebarMenuItem>

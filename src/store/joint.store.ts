@@ -4,6 +4,7 @@ import { Joint } from '@/lib/types';
 interface JointState {
   jointsByPart: { [partId: string]: Joint[] };
   setJoints: (partId: string, joints: Joint[]) => void;
+  addJoint: (partId: string, joint: Joint) => void;
   removeJoint: (partId: string, jointId: string) => void;
   clear: () => void;
   invalidatePart: (partId: string) => void;
@@ -18,6 +19,19 @@ export const useJointStore = create<JointState>((set) => ({
         [partId]: joints,
       },
     })),
+  addJoint: (partId, joint) =>
+    set((state) => {
+      const currentJoints = state.jointsByPart[partId] || [];
+      const newJoints = [...currentJoints, joint].sort((a, b) =>
+        a.name.localeCompare(b.name)
+      );
+      return {
+        jointsByPart: {
+          ...state.jointsByPart,
+          [partId]: newJoints,
+        },
+      };
+    }),
   removeJoint: (partId, jointId) =>
     set((state) => {
       const partJoints = state.jointsByPart[partId] || [];
