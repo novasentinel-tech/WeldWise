@@ -23,10 +23,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { addDoc, collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useJointStore } from '@/store/joint.store';
 
 const formSchema = z.object({
   name: z.string().min(1, 'O nome da junta é obrigatório.'),
@@ -45,6 +46,7 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
   const [isOpen, setIsOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const invalidatePart = useJointStore(s => s.invalidatePart);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -53,7 +55,7 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -91,12 +93,14 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
       observations: '',
     };
     
-    addDocumentNonBlocking(jointsCol, newJointData);
+    await addDoc(jointsCol, newJointData);
 
     toast({
       title: 'Junta Adicionada!',
       description: `A junta "${data.name}" foi criada com sucesso.`,
     });
+    
+    invalidatePart(partId);
 
     setIsOpen(false);
     form.reset();

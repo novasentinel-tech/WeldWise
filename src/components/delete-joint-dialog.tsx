@@ -14,10 +14,11 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useFirestore, deleteDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useJointStore } from '@/store/joint.store';
 
 interface DeleteJointDialogProps {
   projectId: string;
@@ -33,6 +34,8 @@ export function DeleteJointDialog({ projectId, equipmentId, partId, jointId, joi
   const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
+  const removeJointFromStore = useJointStore(s => s.removeJoint);
+
 
   const handleDelete = async () => {
     if (!firestore) {
@@ -47,17 +50,27 @@ export function DeleteJointDialog({ projectId, equipmentId, partId, jointId, joi
 
     const jointDocRef = doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints', jointId);
     
-    deleteDocumentNonBlocking(jointDocRef);
+    try {
+        await deleteDoc(jointDocRef);
+        removeJointFromStore(partId, jointId);
 
-    toast({
-      title: 'Junta Deletada!',
-      description: `A junta "${jointName}" foi removida com sucesso.`,
-    });
-    
-    router.back();
+        toast({
+            title: 'Junta Deletada!',
+            description: `A junta "${jointName}" foi removida com sucesso.`,
+        });
 
-    setIsDeleting(false);
-    setIsOpen(false);
+        router.back();
+    } catch (error) {
+        console.error("Error deleting document: ", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Deletar',
+            description: 'Não foi possível remover a junta. Tente novamente.',
+        });
+    } finally {
+        setIsDeleting(false);
+        setIsOpen(false);
+    }
   };
 
   return (

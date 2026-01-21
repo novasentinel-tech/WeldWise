@@ -12,21 +12,50 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Factory, FileUp, AlertTriangle } from 'lucide-react';
-import { useFirestore, useCollection, useDoc, useMemoFirebase } from '@/firebase';
-import { collection, query, doc } from 'firebase/firestore';
+import { Factory, FileUp, AlertTriangle, RotateCw } from 'lucide-react';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import type { Equipment, Project } from '@/lib/types';
 import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
+import { useEquipmentStore } from '@/store/equipment.store';
+import { fetchEquipments } from '@/domains/equipments/equipment.service';
+import { useCallback, useEffect, useState } from 'react';
 
 function EquipmentsList({ projectId }: { projectId: string }) {
-    const firestore = useFirestore();
-    const equipmentsQuery = useMemoFirebase(() => 
-        query(collection(firestore, 'projects', projectId, 'equipments'))
-    , [firestore, projectId]);
+    const equipments = useEquipmentStore(s => s.equipmentsByProject[projectId] || []);
+    const isProjectLoaded = useEquipmentStore(s => s.equipmentsByProject[projectId] !== undefined);
+    const setEquipments = useEquipmentStore(s => s.setEquipments);
+    const invalidateProject = useEquipmentStore(s => s.invalidateProject);
     
-    const { data: equipments, isLoading: isLoadingEquipments, error } = useCollection<Equipment>(equipmentsQuery);
+    const isLoading = !isProjectLoaded;
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [error, setError] = useState<Error | null>(null);
 
-    if (isLoadingEquipments) {
+    const loadEquipments = useCallback(async (isManualRefresh = false) => {
+        if (isManualRefresh) {
+            setIsRefreshing(true);
+            invalidateProject(projectId);
+        }
+        setError(null);
+
+        try {
+            const fetchedEquipments = await fetchEquipments(projectId);
+            setEquipments(projectId, fetchedEquipments);
+        } catch (err: any) {
+            console.error(`Failed to fetch equipments for project ${projectId}:`, err);
+            setError(err);
+        } finally {
+            if (isManualRefresh) setIsRefreshing(false);
+        }
+    }, [projectId, setEquipments, invalidateProject]);
+
+    useEffect(() => {
+        if (!isProjectLoaded) {
+            loadEquipments();
+        }
+    }, [projectId, isProjectLoaded, loadEquipments]);
+
+    if (isLoading) {
         return (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {[...Array(3)].map((_, i) => (
@@ -67,7 +96,7 @@ function EquipmentsList({ projectId }: { projectId: string }) {
 
     return (
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {equipments && equipments.length > 0 ? (
+            {equipments.length > 0 ? (
                 equipments.map((equipment) => (
                     <Card key={equipment.id}>
                         <CardHeader>
@@ -131,6 +160,15 @@ export default function ProjectDetailsPage() {
   , [firestore, projectId]);
 
   const { data: project, isLoading: isLoadingProject } = useDoc<Project>(projectDocRef);
+  const invalidateProject = useEquipmentStore(s => s.invalidateProject);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    invalidateProject(projectId);
+    // The useEffect in EquipmentsList will handle the reloading
+    setTimeout(() => setIsRefreshing(false), 1000); // Visual feedback
+  };
 
   if (isLoadingProject || !projectId) {
     return (
@@ -141,6 +179,7 @@ export default function ProjectDetailsPage() {
             <Skeleton className="mt-2 h-4 w-72" />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
+            <Skeleton className="h-10 w-28" />
             <Skeleton className="h-10 w-36" />
             <Skeleton className="h-10 w-44" />
           </div>
@@ -166,6 +205,10 @@ export default function ProjectDetailsPage() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
+                <RotateCw className={`mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                {isRefreshing ? 'Atualizando...' : 'Atualizar'}
+            </Button>
             <Button variant="outline" disabled>
                 <FileUp className="mr-2" />
                 Importar de Excel

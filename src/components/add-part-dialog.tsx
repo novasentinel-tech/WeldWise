@@ -23,10 +23,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { addDoc, collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { usePartStore } from '@/store/part.store';
 
 const formSchema = z.object({
   name: z.string().min(1, 'O nome da peça é obrigatório.'),
@@ -44,6 +45,7 @@ export function AddPartDialog({ children, projectId, equipmentId }: AddPartDialo
   const [isOpen, setIsOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const invalidateEquipment = usePartStore(s => s.invalidateEquipment);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -52,7 +54,7 @@ export function AddPartDialog({ children, projectId, equipmentId }: AddPartDialo
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -63,7 +65,7 @@ export function AddPartDialog({ children, projectId, equipmentId }: AddPartDialo
     }
 
     const partsCol = collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts');
-    addDocumentNonBlocking(partsCol, { 
+    await addDoc(partsCol, { 
       name: data.name, 
       projectId,
       equipmentId 
@@ -73,6 +75,8 @@ export function AddPartDialog({ children, projectId, equipmentId }: AddPartDialo
       title: 'Peça Adicionada!',
       description: `A peça "${data.name}" foi criada com sucesso.`,
     });
+
+    invalidateEquipment(equipmentId);
 
     setIsOpen(false);
     form.reset();

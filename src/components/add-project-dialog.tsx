@@ -23,10 +23,12 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { addDoc, collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useProjectStore } from '@/store/project.store';
+
 
 const formSchema = z.object({
   name: z.string().min(1, 'O nome do projeto é obrigatório.'),
@@ -38,6 +40,7 @@ export function AddProjectDialog({ children }: { children: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const invalidateProjects = useProjectStore(state => state.invalidate);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -46,7 +49,7 @@ export function AddProjectDialog({ children }: { children: React.ReactNode }) {
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -57,12 +60,14 @@ export function AddProjectDialog({ children }: { children: React.ReactNode }) {
     }
 
     const projectsCol = collection(firestore, 'projects');
-    addDocumentNonBlocking(projectsCol, { name: data.name });
+    await addDoc(projectsCol, { name: data.name });
 
     toast({
       title: 'Projeto Adicionado!',
       description: `O projeto "${data.name}" foi criado com sucesso.`,
     });
+    
+    invalidateProjects();
 
     setIsOpen(false);
     form.reset();
@@ -115,5 +120,3 @@ export function AddProjectDialog({ children }: { children: React.ReactNode }) {
     </Dialog>
   );
 }
-
-    

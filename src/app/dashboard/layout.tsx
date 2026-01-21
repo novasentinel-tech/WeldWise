@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -17,16 +17,15 @@ import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
   SidebarMenuItem,
+  SidebarMenu,
   SidebarMenuButton,
   SidebarProvider,
   SidebarTrigger,
   SidebarFooter
 } from '@/components/ui/sidebar';
 
-import { useAuth } from '@/context/auth-provider';
+import { useAuthStore } from '@/store/auth.store';
 import { Icons } from '@/components/icons';
 import { FolderKanban, LogOut, Settings, Users, LayoutDashboard } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -37,15 +36,19 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading, logout } = useAuth();
   const router = useRouter();
+  const user = useAuthStore(s => s.user);
+  const loading = useAuthStore(s => s.loading);
+  const logout = useAuthStore(s => s.logout);
   const pathname = usePathname();
 
   useEffect(() => {
+    // Auth logic is now handled by AuthInitializer, this is a fallback
     if (!loading && !user) {
       router.replace('/login');
     }
   }, [user, loading, router]);
+
 
   if (loading || !user) {
     return (
@@ -58,6 +61,10 @@ export default function DashboardLayout({
     );
   }
   
+  const handleLogout = () => {
+    logout(router);
+  }
+
   const getInitials = (name?: string) => {
     if (!name) return '';
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
@@ -138,7 +145,7 @@ export default function DashboardLayout({
               <DropdownMenuItem disabled>Faturamento</DropdownMenuItem>
               <DropdownMenuItem disabled>Configurações</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={logout}>
+              <DropdownMenuItem onClick={handleLogout}>
                 <LogOut className="mr-2 h-4 w-4" />
                 <span>Sair</span>
               </DropdownMenuItem>
@@ -146,13 +153,7 @@ export default function DashboardLayout({
           </DropdownMenu>
         </SidebarFooter>
       </Sidebar>
-      <SidebarInset>
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b bg-background/80 px-4 backdrop-blur-sm sm:h-16 sm:px-6">
-            <SidebarTrigger className="md:hidden" />
-            <Breadcrumbs />
-        </header>
-        <main className="flex-1 p-4 sm:p-6">{children}</main>
-      </SidebarInset>
+      <main className="flex-1 p-4 sm:p-6">{children}</main>
     </SidebarProvider>
   );
 }

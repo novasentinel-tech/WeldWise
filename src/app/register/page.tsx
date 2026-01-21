@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
-import { useAuth } from '@/context/auth-provider';
+import { useAuthStore } from '@/store/auth.store';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2 } from 'lucide-react';
 
@@ -36,7 +36,10 @@ const formSchema = z.object({
 });
 
 export default function RegisterPage() {
-  const { signUp, loading } = useAuth();
+  const signUp = useAuthStore(s => s.signUp);
+  const loading = useAuthStore(s => s.loading);
+  const user = useAuthStore(s => s.user);
+
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -49,10 +52,18 @@ export default function RegisterPage() {
     },
   });
 
+  useEffect(() => {
+    if (user) {
+      router.replace('/dashboard');
+    }
+  }, [user, router]);
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
     const result = await signUp(values.fullName, values.email, values.password);
-    if (!result.success) {
+    if (result.success) {
+        router.push('/dashboard');
+    } else {
       setError(result.error || 'Ocorreu um erro desconhecido durante o registro.');
       form.reset({ ...values });
     }

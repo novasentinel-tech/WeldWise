@@ -11,11 +11,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit } from 'lucide-react';
+import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit, RotateCw } from 'lucide-react';
 import type { Joint, JointStatus, Part } from '@/lib/types';
-import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { AddJointDialog } from '@/components/add-joint-dialog';
+import { useJointStore } from '@/store/joint.store';
+import { fetchJoints } from '@/domains/joints/joint.service';
+import { useCallback, useEffect, useState } from 'react';
 
 
 function StatusBadge({ status }: { status: JointStatus }) {
@@ -55,14 +58,40 @@ function StatusBadge({ status }: { status: JointStatus }) {
 }
 
 function JointsList({ projectId, equipmentId, partId }: { projectId: string; equipmentId: string; partId: string; }) {
-  const firestore = useFirestore();
-  const jointsQuery = useMemoFirebase(() =>
-    firestore ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints')) : null
-  , [firestore, projectId, equipmentId, partId]);
-  
-  const { data: joints, isLoading: isLoadingJoints } = useCollection<Joint>(jointsQuery);
+  const joints = useJointStore(s => s.jointsByPart[partId] || []);
+  const isPartLoaded = useJointStore(s => s.jointsByPart[partId] !== undefined);
+  const setJoints = useJointStore(s => s.setJoints);
+  const invalidatePart = useJointStore(s => s.invalidatePart);
 
-  if (isLoadingJoints) {
+  const isLoading = !isPartLoaded;
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  const loadJoints = useCallback(async (isManualRefresh = false) => {
+    if(isManualRefresh) {
+      setIsRefreshing(true);
+      invalidatePart(partId);
+    };
+    setError(null);
+    
+    try {
+      const fetchedJoints = await fetchJoints(projectId, equipmentId, partId);
+      setJoints(partId, fetchedJoints);
+    } catch (err: any) {
+      console.error(`Failed to fetch joints for part ${partId}:`, err);
+      setError(err);
+    } finally {
+       if(isManualRefresh) setIsRefreshing(false);
+    }
+  }, [projectId, equipmentId, partId, setJoints, invalidatePart]);
+
+  useEffect(() => {
+    if (!isPartLoaded) {
+      loadJoints();
+    }
+  }, [partId, isPartLoaded, loadJoints]);
+
+  if (isLoading) {
      return (
       <div className="space-y-4">
         {[...Array(3)].map((_, i) =>
@@ -86,7 +115,21 @@ function JointsList({ projectId, equipmentId, partId }: { projectId: string; equ
     );
   }
 
-  if (joints && joints.length > 0) {
+  if (error) {
+    return (
+      <Card className="text-center">
+        <CardHeader>
+          <div className="mx-auto rounded-full bg-destructive/10 p-4">
+            <AlertTriangle className="h-12 w-12 text-destructive" />
+          </div>
+          <CardTitle className="mt-4">Erro ao carregar juntas</CardTitle>
+          <CardDescription>{error.message}</CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  if (joints.length > 0) {
     return (
       <div className="space-y-4">
         {joints.map((joint) => (
@@ -146,6 +189,14 @@ export default function PartJointsPage() {
   , [firestore, projectId, equipmentId, partId]);
 
   const { data: part, isLoading: isLoadingPart } = useDoc<Part>(partDocRef);
+  const invalidatePart = useJointStore(s => s.invalidatePart);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    invalidatePart(partId);
+    setTimeout(() => setIsRefreshing(false), 1000);
+  };
   
   if (isLoadingPart || !projectId || !equipmentId || !partId) {
      return (
@@ -155,7 +206,10 @@ export default function PartJointsPage() {
                     <Skeleton className="h-8 w-64" />
                     <Skeleton className="mt-2 h-4 w-80" />
                 </div>
-                <Skeleton className="h-10 w-28" />
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-10 w-28" />
+                  <Skeleton className="h-10 w-28" />
+                </div>
             </div>
             <div className="space-y-4">
               <Skeleton className="h-40 w-full" />
@@ -178,9 +232,15 @@ export default function PartJointsPage() {
             Visualize e edite os detalhes de cada junta de solda.
           </p>
         </div>
-        <AddJointDialog projectId={projectId} equipmentId={equipmentId} partId={partId}>
-            <Button>+ Nova Junta</Button>
-        </AddJointDialog>
+        <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
+                <RotateCw className={`mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                {isRefreshing ? 'Atualizando...' : 'Atualizar'}
+            </Button>
+            <AddJointDialog projectId={projectId} equipmentId={equipmentId} partId={partId}>
+                <Button>+ Nova Junta</Button>
+            </AddJointDialog>
+        </div>
       </div>
       
        <JointsList projectId={projectId} equipmentId={equipmentId} partId={partId} />

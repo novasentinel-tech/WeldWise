@@ -19,11 +19,10 @@ import { useProjectStore } from '@/store/project.store';
 import { fetchProjects as fetchProjectsService } from '@/domains/projects/project.service';
 
 export default function DashboardPage() {
-  const { projects, isLoaded, setProjects } = useProjectStore(s => ({
-    projects: s.projects,
-    isLoaded: s.isLoaded,
-    setProjects: s.setProjects,
-  }));
+  const projects = useProjectStore(s => s.projects);
+  const isLoaded = useProjectStore(s => s.isLoaded);
+  const setProjects = useProjectStore(s => s.setProjects);
+
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 

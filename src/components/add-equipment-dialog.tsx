@@ -27,6 +27,7 @@ import { useFirestore, addDocumentNonBlocking } from '@/firebase';
 import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
+import { useEquipmentStore } from '@/store/equipment.store';
 
 const formSchema = z.object({
   name: z.string().min(1, 'O nome do equipamento é obrigatório.'),
@@ -43,6 +44,7 @@ export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogPr
   const [isOpen, setIsOpen] = useState(false);
   const firestore = useFirestore();
   const { toast } = useToast();
+  const invalidateProject = useEquipmentStore(s => s.invalidateProject);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -51,7 +53,7 @@ export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogPr
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -62,12 +64,14 @@ export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogPr
     }
 
     const equipmentsCol = collection(firestore, 'projects', projectId, 'equipments');
-    addDocumentNonBlocking(equipmentsCol, { name: data.name, projectId });
+    await addDoc(equipmentsCol, { name: data.name, projectId });
 
     toast({
       title: 'Equipamento Adicionado!',
       description: `O equipamento "${data.name}" foi criado com sucesso.`,
     });
+    
+    invalidateProject(projectId);
 
     setIsOpen(false);
     form.reset();
@@ -120,5 +124,3 @@ export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogPr
     </Dialog>
   );
 }
-
-    

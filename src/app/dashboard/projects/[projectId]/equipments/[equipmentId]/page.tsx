@@ -12,20 +12,50 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Cog, CheckCircle, AlertTriangle, Wrench, Clock, ChevronsRight } from 'lucide-react';
+import { Cog, CheckCircle, AlertTriangle, Wrench, Clock, ChevronsRight, RotateCw } from 'lucide-react';
 import type { Equipment, Part } from '@/lib/types';
-import { useFirestore, useDoc, useCollection, useMemoFirebase } from '@/firebase';
-import { doc, collection, query } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 import { AddPartDialog } from '@/components/add-part-dialog';
+import { usePartStore } from '@/store/part.store';
+import { fetchParts } from '@/domains/parts/part.service';
+import { useCallback, useEffect, useState } from 'react';
 
 
 function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId: string }) {
-  const firestore = useFirestore();
-  const partsQuery = useMemoFirebase(() =>
-    firestore ? query(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts')) : null
-  , [firestore, projectId, equipmentId]);
+  const parts = usePartStore(s => s.partsByEquipment[equipmentId] || []);
+  const isEquipmentLoaded = usePartStore(s => s.partsByEquipment[equipmentId] !== undefined);
+  const setParts = usePartStore(s => s.setParts);
+  const invalidateEquipment = usePartStore(s => s.invalidateEquipment);
 
-  const { data: parts, isLoading: isLoadingParts } = useCollection<Part>(partsQuery);
+  const isLoading = !isEquipmentLoaded;
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  const loadParts = useCallback(async (isManualRefresh = false) => {
+    if(isManualRefresh) {
+      setIsRefreshing(true);
+      invalidateEquipment(equipmentId);
+    };
+    setError(null);
+    
+    try {
+      const fetchedParts = await fetchParts(projectId, equipmentId);
+      setParts(equipmentId, fetchedParts);
+    } catch (err: any) {
+      console.error(`Failed to fetch parts for equipment ${equipmentId}:`, err);
+      setError(err);
+    } finally {
+       if(isManualRefresh) setIsRefreshing(false);
+    }
+  }, [projectId, equipmentId, setParts, invalidateEquipment]);
+
+  useEffect(() => {
+    if (!isEquipmentLoaded) {
+      loadParts();
+    }
+  }, [equipmentId, isEquipmentLoaded, loadParts]);
+
 
   // Placeholder for stats. A real implementation would use denormalization or aggregated queries.
   const getPartStats = (part: Part) => {
@@ -38,7 +68,7 @@ function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId:
     };
   };
 
-  if (isLoadingParts) {
+  if (isLoading) {
     return (
       <div className="space-y-4">
         {[...Array(2)].map((_, i) => 
@@ -61,8 +91,22 @@ function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId:
       </div>
     );
   }
+  
+    if (error) {
+        return (
+            <Card className="text-center">
+                <CardHeader>
+                    <div className="mx-auto rounded-full bg-destructive/10 p-4">
+                        <AlertTriangle className="h-12 w-12 text-destructive" />
+                    </div>
+                    <CardTitle className="mt-4">Erro ao carregar peças</CardTitle>
+                    <CardDescription>{error.message}</CardDescription>
+                </CardHeader>
+            </Card>
+        )
+    }
 
-  if (parts && parts.length > 0) {
+  if (parts.length > 0) {
     return (
       <div className="space-y-4">
         {parts.map((part) => {
@@ -139,6 +183,15 @@ export default function EquipmentPartsPage() {
   , [firestore, projectId, equipmentId]);
 
   const { data: equipment, isLoading: isLoadingEquipment } = useDoc<Equipment>(equipmentDocRef);
+  const invalidateEquipment = usePartStore(s => s.invalidateEquipment);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  
+  const handleRefresh = () => {
+    setIsRefreshing(true);
+    invalidateEquipment(equipmentId);
+    // The useEffect in PartsList will handle the reloading
+    setTimeout(() => setIsRefreshing(false), 1000); // Visual feedback
+  };
 
   if (isLoadingEquipment || !projectId || !equipmentId) {
     return (
@@ -148,7 +201,10 @@ export default function EquipmentPartsPage() {
                     <Skeleton className="h-8 w-64" />
                     <Skeleton className="mt-2 h-4 w-80" />
                 </div>
-                <Skeleton className="h-10 w-28" />
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-10 w-28" />
+                  <Skeleton className="h-10 w-28" />
+                </div>
             </div>
             <div className="space-y-4">
                 <Skeleton className="h-48 w-full" />
@@ -171,9 +227,15 @@ export default function EquipmentPartsPage() {
             Selecione uma peça para ver as juntas de solda associadas.
           </p>
         </div>
-        <AddPartDialog projectId={projectId} equipmentId={equipmentId}>
-         <Button>+ Nova Peça</Button>
-        </AddPartDialog>
+        <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
+                <RotateCw className={`mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                {isRefreshing ? 'Atualizando...' : 'Atualizar'}
+            </Button>
+            <AddPartDialog projectId={projectId} equipmentId={equipmentId}>
+              <Button>+ Nova Peça</Button>
+            </AddPartDialog>
+        </div>
       </div>
       
       <PartsList projectId={projectId} equipmentId={equipmentId} />
