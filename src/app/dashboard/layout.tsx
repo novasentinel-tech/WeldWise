@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -21,26 +21,22 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarProvider,
-  SidebarTrigger,
-  SidebarFooter
+  SidebarFooter,
+  useSidebar,
 } from '@/components/ui/sidebar';
 
 import { useAuthStore } from '@/store/auth.store';
 import { Icons } from '@/components/icons';
-import { FolderKanban, LogOut, Settings, Users, LayoutDashboard } from 'lucide-react';
+import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Breadcrumbs } from '@/components/breadcrumb';
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const user = useAuthStore(s => s.user);
   const loading = useAuthStore(s => s.loading);
   const logout = useAuthStore(s => s.logout);
   const pathname = usePathname();
+  const { toggleSidebar } = useSidebar();
 
   useEffect(() => {
     // Auth logic is now handled by AuthInitializer, this is a fallback
@@ -71,12 +67,18 @@ export default function DashboardLayout({
   }
 
   return (
-    <SidebarProvider>
+    <>
       <Sidebar>
         <SidebarHeader>
-          <Link href="/dashboard">
-            <Icons.logo />
-          </Link>
+          <div className="flex w-full items-center justify-between">
+            <Link href="/dashboard" className="flex-grow">
+              <Icons.logo />
+            </Link>
+            <Button variant="ghost" size="icon" onClick={toggleSidebar} className="h-8 w-8 group-data-[collapsible=icon]:hidden">
+                <PanelLeftClose />
+                <span className="sr-only">Fechar sidebar</span>
+            </Button>
+          </div>
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
@@ -154,6 +156,19 @@ export default function DashboardLayout({
         </SidebarFooter>
       </Sidebar>
       <main className="flex-1 p-4 sm:p-6">{children}</main>
+    </>
+  );
+}
+
+
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <SidebarProvider>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
     </SidebarProvider>
   );
 }
