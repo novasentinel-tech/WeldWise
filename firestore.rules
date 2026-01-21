@@ -28,22 +28,15 @@ service cloud.firestore {
       allow delete: if isOwner(userId) && resource != null;
     }
 
-    // Rule 2: Global Read Access for Dashboard
-    // This rule is ONLY for the collection group query on 'joints'. It allows any
-    // signed-in user to perform the 'list' operation required by the dashboard.
-    match /{path=**}/joints/{jointId} {
-      allow read: if isSignedIn();
-    }
-
-    // Rule 3: Write Permissions for Project Data
-    // These rules allow any signed-in user to create, update, or delete
-    // documents within the project structure. They are separate from the 'read'
-    // rule above to avoid conflicts.
-    match /projects/{projectId}/{path=**} {
-      allow write: if isSignedIn();
+    // Rule 2: Full Access to Project Data
+    // This rule grants any signed-in user full read and write access to the
+    // entire /projects collection and all its subcollections. This is a
+    // permissive rule for simplicity and to resolve permission errors.
+    match /projects/{document=**} {
+      allow read, write: if isSignedIn();
     }
     
-    // Rule 4: Write and Read Permissions for legacy data structure (if any)
+    // Rule 3: Write and Read Permissions for legacy data structure (if any)
     match /equipments/{equipmentId}/{path=**} {
       allow read, write: if isSignedIn();
     }
