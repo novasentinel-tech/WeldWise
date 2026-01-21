@@ -73,30 +73,49 @@ export default function DashboardLayout({
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard" isActive={pathname === '/dashboard'} tooltip="Visão Geral">
-                <LayoutDashboard />
-                <span>Visão Geral</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/projects" isActive={pathname.startsWith('/dashboard/projects')} tooltip="Projetos">
-                <FolderKanban />
-                <span>Projetos</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-             <SidebarMenuItem>
-              <SidebarMenuButton href="#" tooltip="Inspetores" className="cursor-not-allowed opacity-50">
-                <Users />
-                <span>Inspetores</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton href="#" tooltip="Configurações" className="cursor-not-allowed opacity-50">
-                <Settings />
-                <span>Configurações</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {user.role === 'Inspetor' ? (
+              <>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="/dashboard/projects" isActive={pathname.startsWith('/dashboard/projects')} tooltip="Projetos">
+                    <FolderKanban />
+                    <span>Projetos</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="#" tooltip="Configurações">
+                    <Settings />
+                    <span>Configurações</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </>
+            ) : (
+              <>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="/dashboard" isActive={pathname === '/dashboard'} tooltip="Visão Geral">
+                    <LayoutDashboard />
+                    <span>Visão Geral</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="/dashboard/projects" isActive={pathname.startsWith('/dashboard/projects')} tooltip="Projetos">
+                    <FolderKanban />
+                    <span>Projetos</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="#" tooltip="Inspetores" className="cursor-not-allowed opacity-50">
+                    <Users />
+                    <span>Inspetores</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="#" tooltip="Configurações" className="cursor-not-allowed opacity-50">
+                    <Settings />
+                    <span>Configurações</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </>
+            )}
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
