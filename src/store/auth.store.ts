@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { UserProfile } from '@/lib/types';
 import { collection, query, where, getDocs, doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase';
+import { initializeFirebase } from '@/firebase/init';
 import { useProjectStore } from './project.store';
 import { useEquipmentStore } from './equipment.store';
 import { usePartStore } from './part.store';

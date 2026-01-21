@@ -1,5 +1,5 @@
 import { collection, getDocs, doc, deleteDoc } from 'firebase/firestore';
-import { initializeFirebase } from '@/firebase';
+import { initializeFirebase } from '@/firebase/init';
 import type { Equipment } from '@/lib/types';
 
 const { firestore } = initializeFirebase();
