@@ -20,55 +20,98 @@ import { fetchParts } from '@/domains/parts/part.service';
 import { useCallback, useEffect, useState } from 'react';
 import { useEquipmentStore } from '@/store/equipment.store';
 import { fetchEquipments } from '@/domains/equipments/equipment.service';
+import { useJointStore } from '@/store/joint.store';
+import { fetchJoints } from '@/domains/joints/joint.service';
 
+
+function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: string, equipmentId: string }) {
+  const joints = useJointStore(s => s.jointsByPart[part.id]);
+  const setJoints = useJointStore(s => s.setJoints);
+  const isLoaded = joints !== undefined;
+
+  useEffect(() => {
+    if (!isLoaded) {
+      fetchJoints(projectId, equipmentId, part.id).then(fetchedJoints => {
+        setJoints(part.id, fetchedJoints);
+      });
+    }
+  }, [isLoaded, projectId, equipmentId, part.id, setJoints]);
+
+  const areJointsLoading = !isLoaded;
+
+  const stats = {
+      jointsCount: areJointsLoading ? <Skeleton className="h-4 w-10 inline-block"/> : joints.length,
+      APROVADO: areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : joints.filter(j => j.status === 'APROVADO').length,
+      PENDENTE: areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : joints.filter(j => j.status === 'PENDENTE').length,
+      REPARADO: areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : joints.filter(j => j.status === 'REPARADO').length,
+      REJEITADO: areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : joints.filter(j => j.status === 'REJEITADO').length,
+  };
+
+  return (
+      <Card>
+        <div className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <Cog className="h-8 w-8 flex-shrink-0 text-muted-foreground" />
+            <div>
+              <h3 className="font-semibold">{part.name}</h3>
+              <p className="text-sm text-muted-foreground">
+                {stats.jointsCount} juntas
+              </p>
+            </div>
+          </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Badge variant={'secondary'} className="gap-2">
+                <CheckCircle className="h-3.5 w-3.5"/>
+                <span>{stats.APROVADO} Aprov.</span>
+            </Badge>
+              <Badge variant={'secondary'} className="gap-2">
+                <Clock className="h-3.5 w-3.5"/>
+                <span>{stats.PENDENTE} Pend.</span>
+            </Badge>
+              <Badge variant={'secondary'} className="gap-2">
+                <Wrench className="h-3.5 w-3.5"/>
+                <span>{stats.REPARADO} Rep.</span>
+            </Badge>
+            <Badge variant={'secondary'} className="gap-2">
+                <AlertTriangle className="h-3.5 w-3.5"/>
+                <span>{stats.REJEITADO} Rej.</span>
+            </Badge>
+          </div>
+          <Button asChild>
+            <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}/parts/${part.id}`}>
+              Ver Juntas <ChevronsRight className="ml-2 h-4 w-4" />
+            </Link>
+          </Button>
+        </div>
+      </Card>
+    );
+}
 
 function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId: string }) {
   const parts = usePartStore(s => s.partsByEquipment[equipmentId] || []);
   const isEquipmentLoaded = usePartStore(s => s.partsByEquipment[equipmentId] !== undefined);
   const setParts = usePartStore(s => s.setParts);
-  const invalidateEquipment = usePartStore(s => s.invalidateEquipment);
 
-  const isLoading = !isEquipmentLoaded;
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const loadParts = useCallback(async (isManualRefresh = false) => {
-    if(isManualRefresh) {
-      setIsRefreshing(true);
-      invalidateEquipment(equipmentId);
-    };
+  const loadParts = useCallback(async () => {
+    if (isEquipmentLoaded) return;
     setError(null);
-    
     try {
       const fetchedParts = await fetchParts(projectId, equipmentId);
       setParts(equipmentId, fetchedParts);
     } catch (err: any) {
       console.error(`Failed to fetch parts for equipment ${equipmentId}:`, err);
       setError(err);
-    } finally {
-       if(isManualRefresh) setIsRefreshing(false);
     }
-  }, [projectId, equipmentId, setParts, invalidateEquipment]);
+  }, [projectId, equipmentId, setParts, isEquipmentLoaded]);
 
   useEffect(() => {
-    if (!isEquipmentLoaded) {
-      loadParts();
-    }
-  }, [equipmentId, isEquipmentLoaded, loadParts]);
+    loadParts();
+  }, [loadParts]);
 
 
-  // Placeholder for stats. A real implementation would use denormalization or aggregated queries.
-  const getPartStats = (part: Part) => {
-    return {
-      jointsCount: '?',
-      APROVADO: '?',
-      REJEITADO: '?',
-      PENDENTE: '?',
-      REPARADO: '?',
-    };
-  };
-
-  if (isLoading) {
+  if (!isEquipmentLoaded) {
     return (
       <div className="space-y-4">
         {[...Array(2)].map((_, i) => 
@@ -109,47 +152,9 @@ function PartsList({ projectId, equipmentId }: { projectId: string; equipmentId:
   if (parts.length > 0) {
     return (
       <div className="space-y-4">
-        {parts.map((part) => {
-          const stats = getPartStats(part);
-          return (
-            <Card key={part.id}>
-              <div className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-4">
-                  <Cog className="h-8 w-8 flex-shrink-0 text-muted-foreground" />
-                  <div>
-                    <h3 className="font-semibold">{part.name}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {stats.jointsCount} juntas
-                    </p>
-                  </div>
-                </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <Badge variant={'secondary'} className="gap-2">
-                      <CheckCircle className="h-3.5 w-3.5"/>
-                      <span>{stats.APROVADO} Aprov.</span>
-                  </Badge>
-                    <Badge variant={'secondary'} className="gap-2">
-                      <Clock className="h-3.5 w-3.5"/>
-                      <span>{stats.PENDENTE} Pend.</span>
-                  </Badge>
-                    <Badge variant={'secondary'} className="gap-2">
-                      <Wrench className="h-3.5 w-3.5"/>
-                      <span>{stats.REPARADO} Rep.</span>
-                  </Badge>
-                  <Badge variant={'secondary'} className="gap-2">
-                      <AlertTriangle className="h-3.5 w-3.5"/>
-                      <span>{stats.REJEITADO} Rej.</span>
-                  </Badge>
-                </div>
-                <Button asChild>
-                  <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}/parts/${part.id}`}>
-                    Ver Juntas <ChevronsRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </Button>
-              </div>
-            </Card>
-          );
-        })}
+        {parts.map((part) => (
+          <PartCard key={part.id} part={part} projectId={projectId} equipmentId={equipmentId} />
+        ))}
       </div>
     );
   }
@@ -181,6 +186,14 @@ export default function EquipmentPartsPage() {
   const isProjectLoaded = useEquipmentStore(s => s.equipmentsByProject[projectId as string] !== undefined);
   const setEquipments = useEquipmentStore(s => s.setEquipments);
   
+  const invalidateEquipment = usePartStore(s => s.invalidateEquipment);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  
+  const handleRefresh = useCallback(() => {
+    setIsRefreshing(true);
+    invalidateEquipment(equipmentId);
+    setTimeout(() => setIsRefreshing(false), 1000); 
+  }, [equipmentId, invalidateEquipment]);
 
   useEffect(() => {
     if (!isProjectLoaded) {
@@ -191,30 +204,17 @@ export default function EquipmentPartsPage() {
       load();
     }
   }, [isProjectLoaded, projectId, setEquipments]);
-
-  const invalidateEquipment = usePartStore(s => s.invalidateEquipment);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  
-  const handleRefresh = () => {
-    setIsRefreshing(true);
-    invalidateEquipment(equipmentId);
-    // The useEffect in PartsList will handle the reloading
-    setTimeout(() => setIsRefreshing(false), 1000); // Visual feedback
-  };
   
   const isLoadingEquipment = !equipment && !isProjectLoaded;
 
-  if (isLoadingEquipment || !projectId || !equipmentId) {
+  if (isLoadingEquipment) {
     return (
         <div className="space-y-6">
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex items-center gap-4">
+                 <Skeleton className="h-10 w-10" />
                 <div>
                     <Skeleton className="h-8 w-64" />
                     <Skeleton className="mt-2 h-4 w-80" />
-                </div>
-                <div className="flex items-center gap-2">
-                  <Skeleton className="h-10 w-28" />
-                  <Skeleton className="h-10 w-28" />
                 </div>
             </div>
             <div className="space-y-4">

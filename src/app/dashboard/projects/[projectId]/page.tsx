@@ -12,9 +12,10 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Factory, FileUp, AlertTriangle, RotateCw, ArrowLeft } from 'lucide-react';
+import { Factory, FileUp, AlertTriangle, RotateCw, ArrowLeft, Edit } from 'lucide-react';
 import type { Equipment } from '@/lib/types';
 import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
+import { EditEquipmentDialog } from '@/components/edit-equipment-dialog';
 import { useEquipmentStore } from '@/store/equipment.store';
 import { fetchEquipments } from '@/domains/equipments/equipment.service';
 import { useCallback, useEffect, useState } from 'react';
@@ -25,37 +26,26 @@ function EquipmentsList({ projectId }: { projectId: string }) {
     const equipments = useEquipmentStore(s => s.equipmentsByProject[projectId] || []);
     const isProjectLoaded = useEquipmentStore(s => s.equipmentsByProject[projectId] !== undefined);
     const setEquipments = useEquipmentStore(s => s.setEquipments);
-    const invalidateProject = useEquipmentStore(s => s.invalidateProject);
     
-    const isLoading = !isProjectLoaded;
-    const [isRefreshing, setIsRefreshing] = useState(false);
     const [error, setError] = useState<Error | null>(null);
 
-    const loadEquipments = useCallback(async (isManualRefresh = false) => {
-        if (isManualRefresh) {
-            setIsRefreshing(true);
-            invalidateProject(projectId);
-        }
+    const loadEquipments = useCallback(async () => {
+        if (isProjectLoaded) return;
         setError(null);
-
         try {
             const fetchedEquipments = await fetchEquipments(projectId);
             setEquipments(projectId, fetchedEquipments);
         } catch (err: any) {
             console.error(`Failed to fetch equipments for project ${projectId}:`, err);
             setError(err);
-        } finally {
-            if (isManualRefresh) setIsRefreshing(false);
         }
-    }, [projectId, setEquipments, invalidateProject]);
+    }, [projectId, setEquipments, isProjectLoaded]);
 
     useEffect(() => {
-        if (!isProjectLoaded) {
-            loadEquipments();
-        }
-    }, [projectId, isProjectLoaded, loadEquipments]);
+        loadEquipments();
+    }, [loadEquipments]);
 
-    if (isLoading) {
+    if (!isProjectLoaded) {
         return (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {[...Array(3)].map((_, i) => (
@@ -121,9 +111,7 @@ function EquipmentsList({ projectId }: { projectId: string }) {
                                     Ver Peças
                                 </Link>
                             </Button>
-                            <Button size="sm" disabled>
-                                Editar
-                            </Button>
+                            <EditEquipmentDialog equipment={equipment} />
                         </CardFooter>
                     </Card>
                 ))
@@ -154,10 +142,9 @@ export default function ProjectDetailsPage() {
   const params = useParams<{ projectId: string }>();
   const projectId = params.projectId;
   
-  const projects = useProjectStore(s => s.projects);
+  const project = useProjectStore(s => s.projects.find(p => p.id === projectId));
   const areProjectsLoaded = useProjectStore(s => s.isLoaded);
   const setProjects = useProjectStore(s => s.setProjects);
-  const project = projects.find(p => p.id === projectId);
 
   const invalidateProjectEquipments = useEquipmentStore(s => s.invalidateProject);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -174,27 +161,23 @@ export default function ProjectDetailsPage() {
   }, [areProjectsLoaded, setProjects]);
 
 
-  const handleRefresh = () => {
+  const handleRefresh = useCallback(() => {
     setIsRefreshing(true);
     invalidateProjectEquipments(projectId);
     // The useEffect in EquipmentsList will handle the reloading
     setTimeout(() => setIsRefreshing(false), 1000); // Visual feedback
-  };
+  },[projectId, invalidateProjectEquipments]);
 
   const isLoadingProject = !project && !areProjectsLoaded;
 
-  if (isLoadingProject || !projectId) {
+  if (isLoadingProject) {
     return (
       <div className="space-y-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-4">
+          <Skeleton className="h-10 w-10" />
           <div>
             <Skeleton className="h-8 w-48" />
             <Skeleton className="mt-2 h-4 w-72" />
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Skeleton className="h-10 w-28" />
-            <Skeleton className="h-10 w-36" />
-            <Skeleton className="h-10 w-44" />
           </div>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">

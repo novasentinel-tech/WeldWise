@@ -11,9 +11,10 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FolderKanban, FileUp, FileDown, AlertTriangle, RotateCw } from 'lucide-react';
+import { FolderKanban, FileUp, FileDown, AlertTriangle, RotateCw, Edit } from 'lucide-react';
 import type { Project } from '@/lib/types';
 import { AddProjectDialog } from '@/components/add-project-dialog';
+import { EditProjectDialog } from '@/components/edit-project-dialog';
 import { useState, useEffect, useCallback } from 'react';
 import { useProjectStore } from '@/store/project.store';
 import { fetchProjects as fetchProjectsService } from '@/domains/projects/project.service';
@@ -22,12 +23,14 @@ export default function DashboardPage() {
   const projects = useProjectStore(s => s.projects);
   const isLoaded = useProjectStore(s => s.isLoaded);
   const setProjects = useProjectStore(s => s.setProjects);
+  const invalidateProjects = useProjectStore(s => s.invalidate);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const loadProjects = useCallback(async (isManualRefresh = false) => {
-    if(isManualRefresh) setIsRefreshing(true);
+  const loadProjects = useCallback(async (force = false) => {
+    if (isLoaded && !force) return;
+    if(force) setIsRefreshing(true);
     setError(null);
     
     try {
@@ -37,15 +40,18 @@ export default function DashboardPage() {
       console.error("Failed to fetch projects:", err);
       setError(err);
     } finally {
-       if(isManualRefresh) setIsRefreshing(false);
+       if(force) setIsRefreshing(false);
     }
-  }, [setProjects]);
+  }, [setProjects, isLoaded]);
 
   useEffect(() => {
-    if (!isLoaded) {
-      loadProjects();
-    }
-  }, [isLoaded, loadProjects]);
+    loadProjects();
+  }, [loadProjects]);
+
+  const handleRefresh = () => {
+    invalidateProjects();
+    loadProjects(true);
+  }
   
   if (!isLoaded && !error) {
     return (
@@ -96,7 +102,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-            <Button variant="outline" onClick={() => loadProjects(true)} disabled={isRefreshing}>
+            <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
                 <RotateCw className={`mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
                 {isRefreshing ? 'Atualizando...' : 'Atualizar'}
             </Button>
@@ -153,9 +159,7 @@ export default function DashboardPage() {
                             Ver Equipamentos
                         </Link>
                     </Button>
-                    <Button size="sm" disabled>
-                        Editar
-                    </Button>
+                    <EditProjectDialog project={project} />
                 </CardFooter>
                 </Card>
             );
