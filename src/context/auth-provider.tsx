@@ -12,9 +12,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 interface AuthContextType {
   user: UserProfile | null;
   loading: boolean;
-  login: (email: string) => Promise<{ success: boolean, error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean, error?: string }>;
   logout: () => void;
-  signUp: (fullName: string, email: string) => Promise<{ success: boolean, error?: string }>;
+  signUp: (fullName: string, email: string, password: string) => Promise<{ success: boolean, error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkUserSession();
   }, [firestore, router, pathname, isPublicPage]);
   
-  const login = useCallback(async (email: string) => {
+  const login = useCallback(async (email: string, password: string) => {
     if (!firestore) return { success: false, error: 'Firestore não disponível' };
     setLoading(true);
     const usersRef = collection(firestore, "users");
@@ -81,6 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const userDoc = querySnapshot.docs[0];
         const userData = userDoc.data() as UserProfile;
         
+        if (userData.password !== password) {
+            setLoading(false);
+            return { success: false, error: 'Senha incorreta.' };
+        }
+        
         setUser(userData);
         localStorage.setItem('userId', userData.id);
         router.push('/dashboard');
@@ -92,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [firestore, router]);
 
-  const signUp = useCallback(async (fullName: string, email: string) => {
+  const signUp = useCallback(async (fullName: string, email: string, password: string) => {
     if (!firestore) return { success: false, error: 'Firestore não disponível' };
     setLoading(true);
 
@@ -113,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             id: docRef.id,
             fullName,
             email,
+            password,
             username: email.split('@')[0],
             department: 'Controle de Qualidade',
             role: 'Inspetor',

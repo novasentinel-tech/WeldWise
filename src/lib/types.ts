@@ -2,10 +2,11 @@ import type { Timestamp } from 'firebase/firestore';
 
 // UserProfile to be stored in Firestore
 export interface UserProfile {
-  id: string; // UID from Firebase Auth
+  id: string;
   username: string;
   fullName: string;
   email: string;
+  password?: string;
   department: string;
   role: 'Inspetor' | 'Supervisor' | 'Admin';
   lastLogin: Timestamp;

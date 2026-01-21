@@ -30,6 +30,9 @@ const formSchema = z.object({
   email: z.string().email({
     message: 'Por favor, insira um e-mail válido.',
   }),
+  password: z.string().min(6, {
+    message: 'A senha deve ter no mínimo 6 caracteres.',
+  }),
 });
 
 export default function RegisterPage() {
@@ -42,12 +45,13 @@ export default function RegisterPage() {
     defaultValues: {
       fullName: '',
       email: '',
+      password: '',
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
-    const result = await signUp(values.fullName, values.email);
+    const result = await signUp(values.fullName, values.email, values.password);
     if (!result.success) {
       setError(result.error || 'Ocorreu um erro desconhecido durante o registro.');
       form.reset({ ...values });
@@ -88,6 +92,19 @@ export default function RegisterPage() {
                     <FormLabel>E-mail</FormLabel>
                     <FormControl>
                       <Input placeholder="ex: joao.silva@company.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Senha</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="********" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

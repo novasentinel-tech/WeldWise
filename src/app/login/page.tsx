@@ -17,7 +17,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
 import { useAuth } from '@/context/auth-provider';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -26,6 +26,9 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 const formSchema = z.object({
   email: z.string().email({
     message: 'Por favor, insira um e-mail válido.',
+  }),
+  password: z.string().min(1, {
+    message: 'Senha é obrigatória.',
   }),
 });
 
@@ -38,15 +41,16 @@ export default function LoginPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       email: '',
+      password: '',
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
-    const result = await login(values.email);
+    const result = await login(values.email, values.password);
     if (!result.success) {
-      setError(result.error || 'Credenciais inválidas. Verifique o e-mail.');
-      form.reset({ email: values.email });
+      setError(result.error || 'Credenciais inválidas. Verifique o e-mail e a senha.');
+      form.reset({ email: values.email, password: '' });
     }
   }
 
@@ -58,7 +62,7 @@ export default function LoginPage() {
             <Icons.logo />
           </div>
           <CardTitle className="text-2xl">Sistema de Registro de Juntas de Solda</CardTitle>
-          <CardDescription>Faça login com seu e-mail para acessar o painel</CardDescription>
+          <CardDescription>Faça login com seu e-mail e senha para acessar o painel</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -71,6 +75,19 @@ export default function LoginPage() {
                     <FormLabel>E-mail</FormLabel>
                     <FormControl>
                       <Input placeholder="ex: seu.email@company.com" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Senha</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="********" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
