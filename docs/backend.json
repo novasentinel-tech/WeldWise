@@ -102,6 +102,10 @@
           "type": "string",
           "description": "Unique identifier for the Part entity."
         },
+        "projectId": {
+          "type": "string",
+          "description": "Denormalized reference to the Project for easier querying."
+        },
         "equipmentId": {
           "type": "string",
           "description": "Reference to Equipment. (Relationship: Equipment 1:N Part)"
@@ -113,6 +117,7 @@
       },
       "required": [
         "id",
+        "projectId",
         "equipmentId",
         "name"
       ]
@@ -126,6 +131,10 @@
         "id": {
           "type": "string",
           "description": "Unique identifier for the Joint entity."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Denormalized reference to the Project for easier querying."
         },
         "partId": {
           "type": "string",
@@ -242,6 +251,7 @@
       },
       "required": [
         "id",
+        "projectId",
         "partId",
         "name",
         "rootCR",
@@ -387,5 +397,3 @@
     "reasoning": "The data structure is updated to introduce a top-level 'projects' collection to satisfy the user's requirement for a 'PROJETO -> EQUIPAMENTO -> PEÇA -> JUNTA' hierarchy. This hierarchical structure is scalable and allows for efficient, targeted queries at each level (project, equipment, part, joint), which is essential for managing a large number of joints (+2000) as specified by the user. Each document in a subcollection contains the ID of its parent, ensuring relational integrity and simplifying authorization rules based on the document path."
   }
 }
-
-    

@@ -2,17 +2,11 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // This rule specifically allows collection group queries on 'joints'
-    // for any authenticated user. This is now understood to be a requirement
-    // for the main dashboard's global query.
-    match /{path=**}/joints/{jointId} {
-      allow read, write: if request.auth != null;
-    }
-
-    // This is a broad rule to allow any authenticated user to access any other
-    // document or collection directly. This covers all other operations in the app.
+    // This rule grants read and write access to all documents in the database
+    // to any user, authenticated or not. This is completely insecure and should
+    // only be used for initial development and debugging.
     match /{document=**} {
-      allow read, write: if request.auth != null;
+      allow read, write: if true;
     }
   }
 }
