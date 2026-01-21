@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/context/auth-provider';
 import { collection, collectionGroup, query, where } from 'firebase/firestore';
 import type { Joint, Project } from '@/lib/types';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
