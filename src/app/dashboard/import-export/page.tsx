@@ -1,18 +1,108 @@
 'use client';
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { useState, useRef } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileUp, FileDown } from 'lucide-react';
+import { FileUp, FileDown, Loader2 } from 'lucide-react';
+import { exportDataToExcel, generateExcelTemplate } from '@/app/actions/excel';
+import { useToast } from '@/hooks/use-toast';
+
+// Helper to trigger file download on the client
+const downloadFile = (base64: string, fileName: string) => {
+    const byteCharacters = atob(base64);
+    const byteNumbers = new Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+    const byteArray = new Uint8Array(byteNumbers);
+    const blob = new Blob([byteArray], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+};
+
 
 export default function ImportExportPage() {
+  const [isExporting, setIsExporting] = useState(false);
+  const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      const base64 = await exportDataToExcel();
+      downloadFile(base64, 'WeldWise_Export.xlsx');
+      toast({
+        title: 'Exportação Concluída',
+        description: 'Os dados foram exportados para um arquivo Excel com sucesso.',
+      });
+    } catch (error) {
+      console.error('Export failed:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Falha na Exportação',
+        description: 'Não foi possível exportar os dados. Tente novamente mais tarde.',
+      });
+    } finally {
+      setIsExporting(false);
+    }
+  };
+  
+  const handleDownloadTemplate = async () => {
+    setIsDownloadingTemplate(true);
+    try {
+        const base64 = await generateExcelTemplate();
+        downloadFile(base64, 'WeldWise_Template.xlsx');
+    } catch (error) {
+         console.error('Template download failed:', error);
+          toast({
+            variant: 'destructive',
+            title: 'Falha no Download',
+            description: 'Não foi possível baixar o modelo. Tente novamente mais tarde.',
+          });
+    } finally {
+        setIsDownloadingTemplate(false);
+    }
+  }
+  
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      // For now, we just show a toast.
+      // In the future, we would read the file and send it to a server action.
+      setIsImporting(true); // show loader
+      setTimeout(() => {
+        toast({
+          title: 'Importação em Breve!',
+          description: `O arquivo "${file.name}" foi selecionado. A funcionalidade de importar dados será implementada em breve.`,
+        });
+        setIsImporting(false);
+        // Reset file input
+        if(fileInputRef.current) fileInputRef.current.value = "";
+      }, 1000);
+    }
+  };
+
+
   return (
     <div className="space-y-6">
+       <input
+        type="file"
+        ref={fileInputRef}
+        onChange={handleFileSelected}
+        className="hidden"
+        accept=".xlsx, .xls"
+      />
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Importar / Exportar Dados</h1>
         <p className="text-muted-foreground">
@@ -36,8 +126,12 @@ export default function ImportExportPage() {
               Certifique-se de que sua planilha siga o modelo padrão. Você pode baixar o modelo para garantir a compatibilidade.
             </p>
             <div className="flex gap-2">
-              <Button disabled>Fazer Upload</Button>
-              <Button variant="outline" disabled>Baixar Modelo</Button>
+              <Button onClick={handleImportClick} disabled={isImporting}>
+                {isImporting ? <Loader2 className="animate-spin" /> : 'Fazer Upload'}
+              </Button>
+              <Button variant="outline" onClick={handleDownloadTemplate} disabled={isDownloadingTemplate}>
+                {isDownloadingTemplate ? <Loader2 className="animate-spin" /> : 'Baixar Modelo'}
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -57,7 +151,9 @@ export default function ImportExportPage() {
               A exportação gerará um arquivo `.xlsx` com todas as informações cadastradas no sistema.
             </p>
              <div className="flex gap-2">
-                <Button disabled>Exportar Tudo</Button>
+                <Button onClick={handleExport} disabled={isExporting}>
+                    {isExporting ? <Loader2 className="animate-spin" /> : 'Exportar Tudo'}
+                </Button>
             </div>
           </CardContent>
         </Card>
