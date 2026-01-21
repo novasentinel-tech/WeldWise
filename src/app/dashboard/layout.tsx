@@ -124,9 +124,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
-                  <SidebarMenuButton href="#" tooltip="Inspetores" className="cursor-not-allowed opacity-50">
+                  <SidebarMenuButton href="/dashboard/users" isActive={pathname.startsWith('/dashboard/users')} tooltip="Usuários">
                     <Users />
-                    <span>Inspetores</span>
+                    <span>Usuários</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>

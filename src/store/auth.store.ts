@@ -6,6 +6,7 @@ import { useProjectStore } from './project.store';
 import { useEquipmentStore } from './equipment.store';
 import { usePartStore } from './part.store';
 import { useJointStore } from './joint.store';
+import { useUserStore } from './user.store';
 
 const { firestore } = initializeFirebase();
 
@@ -135,6 +136,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     useEquipmentStore.getState().clear();
     usePartStore.getState().clear();
     useJointStore.getState().clear();
+    useUserStore.getState().clear();
     router.push('/login');
   },
 }));
