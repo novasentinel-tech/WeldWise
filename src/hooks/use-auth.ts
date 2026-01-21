@@ -55,7 +55,7 @@ export const useAuth = () => {
           email,
           username: email.split('@')[0], // Simple username generation from email
           department: 'Controle de Qualidade', // Default value for new users
-          role: email === 'joaop.rodriguesviana@gmail.com' ? 'Admin' : 'Inspetor',
+          role: 'Inspetor',
           lastLogin: Timestamp.now(),
         };
 
