@@ -12,59 +12,43 @@ import {
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FolderKanban, FileUp, FileDown, AlertTriangle, RotateCw } from 'lucide-react';
-import { useFirestore } from '@/firebase';
-import { collection, query, getDocs } from 'firebase/firestore';
 import type { Project } from '@/lib/types';
 import { AddProjectDialog } from '@/components/add-project-dialog';
 import { useState, useEffect, useCallback } from 'react';
+import { useProjectStore } from '@/store/project.store';
+import { fetchProjects as fetchProjectsService } from '@/domains/projects/project.service';
 
 export default function DashboardPage() {
-  const firestore = useFirestore();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const { projects, isLoaded, setProjects } = useProjectStore(s => ({
+    projects: s.projects,
+    isLoaded: s.isLoaded,
+    setProjects: s.setProjects,
+  }));
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const fetchProjects = useCallback(async (isManualRefresh = false) => {
-    if (!firestore) {
-      setError(new Error("Firestore is not available."));
-      if (!isManualRefresh) setIsLoading(false);
-      else setIsRefreshing(false);
-      return;
-    }
-    
-    if (isManualRefresh) {
-        setIsRefreshing(true);
-    } else {
-        setIsLoading(true);
-    }
+  const loadProjects = useCallback(async (isManualRefresh = false) => {
+    if(isManualRefresh) setIsRefreshing(true);
     setError(null);
     
     try {
-      const projectsQuery = query(collection(firestore, 'projects'));
-      const querySnapshot = await getDocs(projectsQuery);
-      const fetchedProjects: Project[] = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      } as Project));
+      const fetchedProjects = await fetchProjectsService();
       setProjects(fetchedProjects);
     } catch (err: any) {
       console.error("Failed to fetch projects:", err);
       setError(err);
     } finally {
-      if (isManualRefresh) {
-        setIsRefreshing(false);
-      } else {
-        setIsLoading(false);
-      }
+       if(isManualRefresh) setIsRefreshing(false);
     }
-  }, [firestore]);
+  }, [setProjects]);
 
   useEffect(() => {
-    fetchProjects();
-  }, [fetchProjects]);
+    if (!isLoaded) {
+      loadProjects();
+    }
+  }, [isLoaded, loadProjects]);
   
-  if (isLoading) {
+  if (!isLoaded && !error) {
     return (
       <div className="space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -113,7 +97,7 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-            <Button variant="outline" onClick={() => fetchProjects(true)} disabled={isRefreshing}>
+            <Button variant="outline" onClick={() => loadProjects(true)} disabled={isRefreshing}>
                 <RotateCw className={`mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
                 {isRefreshing ? 'Atualizando...' : 'Atualizar'}
             </Button>
