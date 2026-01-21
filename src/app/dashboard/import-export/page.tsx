@@ -4,8 +4,12 @@ import { useState, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileUp, FileDown, Loader2 } from 'lucide-react';
-import { exportDataToExcel, generateExcelTemplate } from '@/app/actions/excel';
+import { exportDataToExcel, generateExcelTemplate, importDataFromExcel } from '@/app/actions/excel';
 import { useToast } from '@/hooks/use-toast';
+import { useProjectStore } from '@/store/project.store';
+import { useEquipmentStore } from '@/store/equipment.store';
+import { usePartStore } from '@/store/part.store';
+import { useJointStore } from '@/store/joint.store';
 
 // Helper to trigger file download on the client
 const downloadFile = (base64: string, fileName: string) => {
@@ -32,6 +36,13 @@ export default function ImportExportPage() {
   const [isImporting, setIsImporting] = useState(false);
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const invalidateAllStores = () => {
+    useProjectStore.getState().invalidate();
+    useEquipmentStore.getState().clear();
+    usePartStore.getState().clear();
+    useJointStore.getState().clear();
+  };
 
   const handleExport = async () => {
     setIsExporting(true);
@@ -78,18 +89,49 @@ export default function ImportExportPage() {
   const handleFileSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      // For now, we just show a toast.
-      // In the future, we would read the file and send it to a server action.
-      setIsImporting(true); // show loader
-      setTimeout(() => {
-        toast({
-          title: 'Importação em Breve!',
-          description: `O arquivo "${file.name}" foi selecionado. A funcionalidade de importar dados será implementada em breve.`,
-        });
+      setIsImporting(true);
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = async () => {
+        try {
+          if (!reader.result) {
+            throw new Error("Falha ao ler o arquivo.");
+          }
+          const base64 = (reader.result as string).split(',')[1];
+          const result = await importDataFromExcel(base64);
+
+          if (result.success) {
+            toast({
+              title: 'Importação Concluída',
+              description: result.message,
+            });
+            // Invalidate stores to force a refetch on next navigation
+            invalidateAllStores();
+          } else {
+            throw new Error(result.message);
+          }
+        } catch (error: any) {
+          console.error('Import failed:', error);
+          toast({
+            variant: 'destructive',
+            title: 'Falha na Importação',
+            description: error.message || 'Não foi possível importar os dados. Verifique o formato do arquivo e tente novamente.',
+          });
+        } finally {
+          setIsImporting(false);
+          if (fileInputRef.current) {
+            fileInputRef.current.value = ""; // Reset file input
+          }
+        }
+      };
+      reader.onerror = () => {
         setIsImporting(false);
-        // Reset file input
-        if(fileInputRef.current) fileInputRef.current.value = "";
-      }, 1000);
+        toast({
+            variant: 'destructive',
+            title: 'Falha na Leitura do Arquivo',
+            description: 'Ocorreu um erro ao tentar ler o arquivo selecionado.',
+          });
+      };
     }
   };
 
@@ -123,7 +165,7 @@ export default function ImportExportPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              Certifique-se de que sua planilha siga o modelo padrão. Você pode baixar o modelo para garantir a compatibilidade.
+              Baixe o modelo para garantir que sua planilha tenha o formato correto. Os dados existentes serão atualizados se os nomes corresponderem.
             </p>
             <div className="flex gap-2">
               <Button onClick={handleImportClick} disabled={isImporting}>
@@ -143,12 +185,12 @@ export default function ImportExportPage() {
               Exportar para Excel
             </CardTitle>
             <CardDescription>
-              Exporte os dados de seus projetos para um arquivo Excel. Você pode exportar todos os dados ou filtrar por um projeto específico.
+              Exporte todos os dados de projetos, equipamentos, peças e juntas para um único arquivo Excel.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              A exportação gerará um arquivo `.xlsx` com todas as informações cadastradas no sistema.
+              A exportação gerará um arquivo `.xlsx` com todas as informações cadastradas no sistema em uma única planilha.
             </p>
              <div className="flex gap-2">
                 <Button onClick={handleExport} disabled={isExporting}>

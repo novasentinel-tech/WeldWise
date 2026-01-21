@@ -1,123 +1,344 @@
 'use server';
 
 import * as XLSX from 'xlsx';
+import {
+  addDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+  doc,
+  setDoc,
+  Timestamp,
+} from 'firebase/firestore';
+import { initializeFirebase } from '@/firebase/init';
 import { fetchProjects } from '@/domains/projects/project.service';
 import { fetchEquipments } from '@/domains/equipments/equipment.service';
 import { fetchParts } from '@/domains/parts/part.service';
 import { fetchJoints } from '@/domains/joints/joint.service';
-import { Joint } from '@/lib/types';
-import { Timestamp } from 'firebase/firestore';
+import type { Joint, NDTStatus, JointStatus } from '@/lib/types';
 
-// Helper to handle Timestamps and flatten nested objects for Excel
-const sanitizeData = (data: any[]) => {
-  if (data.length === 0) return [];
+const { firestore } = initializeFirebase();
 
-  // Check if it's joint data by looking for a unique joint property
-  const isJointData = 'rootCR' in data[0];
+const EXCEL_DATE_OFFSET = 25569; // Days between Excel epoch (1900) and Unix epoch (1970)
+const MILLISECONDS_IN_A_DAY = 86400 * 1000;
 
-  return data.map(row => {
-    const newRow: { [key: string]: any } = {};
-    for (const key in row) {
-        const value = row[key];
-        if (value instanceof Timestamp) {
-            newRow[key] = value.toDate().toISOString();
-        } else if (isJointData && typeof value === 'object' && value !== null && ('status' in value)) {
-            // Flatten NDT report objects (e.g., va, evs)
-            newRow[`${key}Status`] = value.status || '';
-            newRow[`${key}Date`] = value.date instanceof Timestamp ? value.date.toDate().toISOString() : '';
-        } else if (typeof value !== 'object' || value === null) {
-            newRow[key] = value;
-        }
-    }
-    return newRow;
-  });
+// Helper to convert Excel's date number to a JS Date object
+const excelDateToJSDate = (excelDate: number | string): Date | null => {
+  if (typeof excelDate === 'string') {
+    const parsedDate = new Date(excelDate);
+    return isNaN(parsedDate.getTime()) ? null : parsedDate;
+  }
+  if (typeof excelDate === 'number' && excelDate > 0) {
+    return new Date((excelDate - EXCEL_DATE_OFFSET) * MILLISECONDS_IN_A_DAY);
+  }
+  return null;
+};
+
+const parseDateForFirestore = (date: any): Timestamp | null => {
+  if (!date) return null;
+  if (date instanceof Date) return Timestamp.fromDate(date);
+  if (date instanceof Timestamp) return date;
+
+  const jsDate = excelDateToJSDate(date);
+  return jsDate ? Timestamp.fromDate(jsDate) : null;
 };
 
 
 export async function exportDataToExcel(): Promise<string> {
-  const projects = await fetchProjects();
-  const allEquipments = (await Promise.all(projects.map(p => fetchEquipments(p.id)))).flat();
-  const allParts = (await Promise.all(allEquipments.map(e => fetchParts(e.projectId, e.id)))).flat();
-  const allJoints = (await Promise.all(allParts.map(p => fetchJoints(p.projectId, p.equipmentId, p.id)))).flat();
+    const projects = await fetchProjects();
+    const projectsMap = new Map(projects.map(p => [p.id, p.name]));
 
-  const wb = XLSX.utils.book_new();
-  
-  if (projects.length > 0) {
-    const projectsSheet = XLSX.utils.json_to_sheet(sanitizeData(projects));
-    XLSX.utils.book_append_sheet(wb, projectsSheet, 'Projetos');
-  }
+    const allEquipments = (await Promise.all(projects.map(p => fetchEquipments(p.id)))).flat();
+    const equipmentsMap = new Map(allEquipments.map(e => [e.id, { name: e.name, projectId: e.projectId }]));
+    
+    const allParts = (await Promise.all(allEquipments.map(e => fetchParts(e.projectId, e.id)))).flat();
+    const partsMap = new Map(allParts.map(p => [p.id, { name: p.name, equipmentId: p.equipmentId }]));
 
-  if (allEquipments.length > 0) {
-    const equipmentsSheet = XLSX.utils.json_to_sheet(sanitizeData(allEquipments));
-    XLSX.utils.book_append_sheet(wb, equipmentsSheet, 'Equipamentos');
-  }
+    const allJoints = (await Promise.all(allParts.map(p => fetchJoints(p.projectId, p.equipmentId, p.id)))).flat();
+    
+    const toDateString = (timestamp: Timestamp | null | undefined) => {
+        if (!timestamp) return '';
+        try {
+            return timestamp.toDate().toISOString().split('T')[0];
+        } catch (e) {
+            return '';
+        }
+    };
+    
+    const flatData = allJoints.map(joint => {
+        const part = partsMap.get(joint.partId);
+        const equipment = part ? equipmentsMap.get(part.equipmentId) : undefined;
+        const projectName = equipment ? projectsMap.get(equipment.projectId) : undefined;
 
-  if (allParts.length > 0) {
-    const partsSheet = XLSX.utils.json_to_sheet(sanitizeData(allParts));
-    XLSX.utils.book_append_sheet(wb, partsSheet, 'Peças');
-  }
+        return {
+            'Nome do Projeto': projectName || '',
+            'Nome do Equipamento': equipment?.name || '',
+            'Nome da Peça': part?.name || '',
+            'Nome da Junta': joint.name,
+            'Status Geral': joint.status,
+            'Observações': joint.observations,
+            'CR de Raiz': joint.rootCR,
+            'Sinete de Raiz': joint.rootStamp,
+            'EPS de Raiz': joint.rootEPS,
+            'Data de Raiz (YYYY-MM-DD)': toDateString(joint.rootDate),
+            'CR de Enchimento': joint.fillingCR,
+            'Sinete de Enchimento': joint.fillingStamp,
+            'EPS de Enchimento': joint.fillingEPS,
+            'Data de Enchimento (YYYY-MM-DD)': toDateString(joint.fillingDate),
+            'CR de Acabamento': joint.finishingCR,
+            'Sinete de Acabamento': joint.finishingStamp,
+            'EPS de Acabamento': joint.finishingEPS,
+            'Data de Acabamento (YYYY-MM-DD)': toDateString(joint.finishingDate),
+            'Status VA': joint.va?.status || '',
+            'Data VA (YYYY-MM-DD)': toDateString(joint.va?.date),
+            'Status EVS': joint.evs?.status || '',
+            'Data EVS (YYYY-MM-DD)': toDateString(joint.evs?.date),
+            'Status LP': joint.lp?.status || '',
+            'Data LP (YYYY-MM-DD)': toDateString(joint.lp?.date),
+            'Status RX': joint.rx?.status || '',
+            'Data RX (YYYY-MM-DD)': toDateString(joint.rx?.date),
+            'Status US': joint.us?.status || '',
+            'Data US (YYYY-MM-DD)': toDateString(joint.us?.date),
+        };
+    });
 
-  if (allJoints.length > 0) {
-    const jointsSheet = XLSX.utils.json_to_sheet(sanitizeData(allJoints));
-    XLSX.utils.book_append_sheet(wb, jointsSheet, 'Juntas');
-  }
-
-  const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-  return buffer.toString('base64');
+    const wb = XLSX.utils.book_new();
+    if (flatData.length > 0) {
+        const sheet = XLSX.utils.json_to_sheet(flatData);
+        XLSX.utils.book_append_sheet(wb, sheet, 'Dados Exportados');
+    } else {
+        // Create an empty sheet with headers if no data
+        const sheet = XLSX.utils.json_to_sheet([]);
+        XLSX.utils.book_append_sheet(wb, sheet, 'Dados Exportados');
+    }
+    
+    const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
+    return buffer.toString('base64');
 }
 
 export async function generateExcelTemplate(): Promise<string> {
   const wb = XLSX.utils.book_new();
 
-  const projectHeaders = [{ id: 'id_do_projeto (deixar em branco para criar)', name: 'Nome do Projeto' }];
-  const equipmentHeaders = [{ id: 'id_do_equipamento (deixar em branco para criar)', projectId: 'ID do Projeto (obrigatório)', name: 'Nome do Equipamento' }];
-  const partHeaders = [{ id: 'id_da_peca (deixar em branco para criar)', projectId: 'ID do Projeto (obrigatório)', equipmentId: 'ID do Equipamento (obrigatório)', name: 'Nome da Peça' }];
-  const jointHeaders = [
-    {
-      id: 'id_da_junta (deixar em branco para criar)',
-      name: 'Nome da Junta',
-      projectId: 'ID do Projeto (obrigatório)',
-      equipmentId: 'ID do Equipamento (obrigatório)',
-      partId: 'ID da Peça (obrigatório)',
-      status: 'Status Geral (APROVADO, REJEITADO, PENDENTE, REPARADO)',
-      observations: 'Observações',
-      rootCR: 'CR de Raiz',
-      rootStamp: 'Sinete de Raiz',
-      rootEPS: 'EPS de Raiz',
-      rootDate: 'Data de Raiz (formato ISO: YYYY-MM-DDTHH:mm:ss.sssZ)',
-      fillingCR: 'CR de Enchimento',
-      fillingStamp: 'Sinete de Enchimento',
-      fillingEPS: 'EPS de Enchimento',
-      fillingDate: 'Data de Enchimento (formato ISO)',
-      finishingCR: 'CR de Acabamento',
-      finishingStamp: 'Sinete de Acabamento',
-      finishingEPS: 'EPS de Acabamento',
-      finishingDate: 'Data de Acabamento (formato ISO)',
-      vaStatus: 'Status Visual de Ajuste (Aprovado, Reprovado, Pendente)',
-      vaDate: 'Data Visual de Ajuste (formato ISO)',
-      evsStatus: 'Status Ensaio Visual de Solda',
-      evsDate: 'Data Ensaio Visual de Solda (formato ISO)',
-      lpStatus: 'Status Líquidos Penetrantes',
-      lpDate: 'Data Líquidos Penetrantes (formato ISO)',
-      rxStatus: 'Status Raio-X',
-      rxDate: 'Data Raio-X (formato ISO)',
-      usStatus: 'Status Ultrassom',
-      usDate: 'Data Ultrassom (formato ISO)',
-    },
+  const headers = [
+    'Nome do Projeto',
+    'Nome do Equipamento',
+    'Nome da Peça',
+    'Nome da Junta',
+    'Status Geral', // (APROVADO, REJEITADO, PENDENTE, REPARADO)
+    'Observações',
+    'CR de Raiz',
+    'Sinete de Raiz',
+    'EPS de Raiz',
+    'Data de Raiz (YYYY-MM-DD)',
+    'CR de Enchimento',
+    'Sinete de Enchimento',
+    'EPS de Enchimento',
+    'Data de Enchimento (YYYY-MM-DD)',
+    'CR de Acabamento',
+    'Sinete de Acabamento',
+    'EPS de Acabamento',
+    'Data de Acabamento (YYYY-MM-DD)',
+    'Status VA', // (Aprovado, Reprovado, Pendente)
+    'Data VA (YYYY-MM-DD)',
+    'Status EVS',
+    'Data EVS (YYYY-MM-DD)',
+    'Status LP',
+    'Data LP (YYYY-MM-DD)',
+    'Status RX',
+    'Data RX (YYYY-MM-DD)',
+    'Status US',
+    'Data US (YYYY-MM-DD)',
   ];
 
-  const projectsSheet = XLSX.utils.json_to_sheet(projectHeaders);
-  XLSX.utils.book_append_sheet(wb, projectsSheet, 'Projetos');
+  const sheet = XLSX.utils.json_to_sheet([], { header: headers });
   
-  const equipmentsSheet = XLSX.utils.json_to_sheet(equipmentHeaders);
-  XLSX.utils.book_append_sheet(wb, equipmentsSheet, 'Equipamentos');
-
-  const partsSheet = XLSX.utils.json_to_sheet(partHeaders);
-  XLSX.utils.book_append_sheet(wb, partsSheet, 'Peças');
-
-  const jointsSheet = XLSX.utils.json_to_sheet(jointHeaders);
-  XLSX.utils.book_append_sheet(wb, jointsSheet, 'Juntas');
+  XLSX.utils.book_append_sheet(wb, sheet, 'Importar Dados');
   
   const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
   return buffer.toString('base64');
+}
+
+
+// --- IMPORT LOGIC ---
+
+type ImportCache = {
+  projects: Map<string, string>; // name -> id
+  equipments: Map<string, string>; // projectId-name -> id
+  parts: Map<string, string>; // equipmentId-name -> id
+};
+
+const getOrCreateProject = async (name: string, cache: ImportCache): Promise<string> => {
+  if (cache.projects.has(name)) return cache.projects.get(name)!;
+
+  const projectsRef = collection(firestore, 'projects');
+  const q = query(projectsRef, where('name', '==', name));
+  const snapshot = await getDocs(q);
+
+  if (!snapshot.empty) {
+    const id = snapshot.docs[0].id;
+    cache.projects.set(name, id);
+    return id;
+  }
+
+  const docRef = await addDoc(projectsRef, { name });
+  cache.projects.set(name, docRef.id);
+  return docRef.id;
+};
+
+const getOrCreateEquipment = async (projectId: string, name: string, cache: ImportCache): Promise<string> => {
+  const cacheKey = `${projectId}-${name}`;
+  if (cache.equipments.has(cacheKey)) return cache.equipments.get(cacheKey)!;
+
+  const equipmentsRef = collection(firestore, 'projects', projectId, 'equipments');
+  const q = query(equipmentsRef, where('name', '==', name));
+  const snapshot = await getDocs(q);
+
+  if (!snapshot.empty) {
+    const id = snapshot.docs[0].id;
+    cache.equipments.set(cacheKey, id);
+    return id;
+  }
+
+  const docRef = await addDoc(equipmentsRef, { name, projectId });
+  cache.equipments.set(cacheKey, docRef.id);
+  return docRef.id;
+};
+
+const getOrCreatePart = async (projectId: string, equipmentId: string, name: string, cache: ImportCache): Promise<string> => {
+  const cacheKey = `${equipmentId}-${name}`;
+  if (cache.parts.has(cacheKey)) return cache.parts.get(cacheKey)!;
+
+  const partsRef = collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts');
+  const q = query(partsRef, where('name', '==', name));
+  const snapshot = await getDocs(q);
+
+  if (!snapshot.empty) {
+    const id = snapshot.docs[0].id;
+    cache.parts.set(cacheKey, id);
+    return id;
+  }
+
+  const docRef = await addDoc(partsRef, { name, projectId, equipmentId });
+  cache.parts.set(cacheKey, docRef.id);
+  return docRef.id;
+};
+
+const createOrUpdateJoint = async (projectId: string, equipmentId: string, partId: string, jointData: any) => {
+  const jointsRef = collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints');
+  const q = query(jointsRef, where('name', '==', jointData.name));
+  const snapshot = await getDocs(q);
+
+  const dataToSave: Omit<Joint, 'id'> = {
+      name: jointData.name,
+      projectId,
+      equipmentId,
+      partId,
+      status: (jointData.status || 'PENDENTE') as JointStatus,
+      observations: jointData.observations || '',
+      rootCR: jointData.rootCR || '',
+      rootStamp: jointData.rootStamp || '',
+      rootEPS: jointData.rootEPS || '',
+      rootDate: parseDateForFirestore(jointData.rootDate),
+      fillingCR: jointData.fillingCR || '',
+      fillingStamp: jointData.fillingStamp || '',
+      fillingEPS: jointData.fillingEPS || '',
+      fillingDate: parseDateForFirestore(jointData.fillingDate),
+      finishingCR: jointData.finishingCR || '',
+      finishingStamp: jointData.finishingStamp || '',
+      finishingEPS: jointData.finishingEPS || '',
+      finishingDate: parseDateForFirestore(jointData.finishingDate),
+      va: { status: (jointData.vaStatus || 'Pendente') as NDTStatus, date: parseDateForFirestore(jointData.vaDate) },
+      evs: { status: (jointData.evsStatus || 'Pendente') as NDTStatus, date: parseDateForFirestore(jointData.evsDate) },
+      lp: { status: (jointData.lpStatus || 'Pendente') as NDTStatus, date: parseDateForFirestore(jointData.lpDate) },
+      rx: { status: (jointData.rxStatus || 'Pendente') as NDTStatus, date: parseDateForFirestore(jointData.rxDate) },
+      us: { status: (jointData.usStatus || 'Pendente') as NDTStatus, date: parseDateForFirestore(jointData.usDate) },
+  };
+
+  if (!snapshot.empty) {
+      // Update existing joint
+      const jointId = snapshot.docs[0].id;
+      const jointDocRef = doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints', jointId);
+      await setDoc(jointDocRef, dataToSave, { merge: true });
+  } else {
+      // Create new joint
+      await addDoc(jointsRef, dataToSave);
+  }
+};
+
+
+export async function importDataFromExcel(base64: string): Promise<{ success: boolean; message: string }> {
+  try {
+    const wb = XLSX.read(Buffer.from(base64, 'base64'), { type: 'buffer', cellDates: true });
+    const sheetName = wb.SheetNames[0];
+    if (!sheetName) {
+        throw new Error('Nenhuma planilha encontrada no arquivo Excel.');
+    }
+    const sheet = wb.Sheets[sheetName];
+    const data: any[] = XLSX.utils.sheet_to_json(sheet);
+
+    if (data.length === 0) {
+        return { success: true, message: 'Planilha vazia, nenhuma ação realizada.' };
+    }
+
+    const cache: ImportCache = {
+        projects: new Map(),
+        equipments: new Map(),
+        parts: new Map(),
+    };
+    
+    let processedCount = 0;
+    for (const row of data) {
+      const projectName = row['Nome do Projeto']?.trim();
+      const equipmentName = row['Nome do Equipamento']?.trim();
+      const partName = row['Nome da Peça']?.trim();
+      const jointName = row['Nome da Junta']?.trim();
+
+      if (!projectName || !equipmentName || !partName || !jointName) {
+        // Skip row if essential hierarchy names are missing
+        continue;
+      }
+
+      const projectId = await getOrCreateProject(projectName, cache);
+      const equipmentId = await getOrCreateEquipment(projectId, equipmentName, cache);
+      const partId = await getOrCreatePart(projectId, equipmentId, partName, cache);
+      
+      const jointData = {
+          name: jointName,
+          status: row['Status Geral'],
+          observations: row['Observações'],
+          rootCR: row['CR de Raiz'],
+          rootStamp: row['Sinete de Raiz'],
+          rootEPS: row['EPS de Raiz'],
+          rootDate: row['Data de Raiz (YYYY-MM-DD)'],
+          fillingCR: row['CR de Enchimento'],
+          fillingStamp: row['Sinete de Enchimento'],
+          fillingEPS: row['EPS de Enchimento'],
+          fillingDate: row['Data de Enchimento (YYYY-MM-DD)'],
+          finishingCR: row['CR de Acabamento'],
+          finishingStamp: row['Sinete de Acabamento'],
+          finishingEPS: row['EPS de Acabamento'],
+          finishingDate: row['Data de Acabamento (YYYY-MM-DD)'],
+          vaStatus: row['Status VA'],
+          vaDate: row['Data VA (YYYY-MM-DD)'],
+          evsStatus: row['Status EVS'],
+          evsDate: row['Data EVS (YYYY-MM-DD)'],
+          lpStatus: row['Status LP'],
+          lpDate: row['Data LP (YYYY-MM-DD)'],
+          rxStatus: row['Status RX'],
+          rxDate: row['Data RX (YYYY-MM-DD)'],
+          usStatus: row['Status US'],
+          usDate: row['Data US (YYYY-MM-DD)'],
+      };
+
+      await createOrUpdateJoint(projectId, equipmentId, partId, jointData);
+      processedCount++;
+    }
+
+    return { success: true, message: `${processedCount} juntas foram importadas/atualizadas com sucesso!` };
+
+  } catch (error: any) {
+    console.error("Import failed:", error);
+    return { success: false, message: error.message || 'Ocorreu um erro desconhecido durante a importação.' };
+  }
 }
