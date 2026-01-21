@@ -54,27 +54,35 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
             <Cog className="h-8 w-8 flex-shrink-0 text-muted-foreground" />
             <div>
               <h3 className="font-semibold">{part.name}</h3>
-              <p className="text-sm text-muted-foreground">
+              <div className="text-sm text-muted-foreground">
                 {stats.jointsCount} juntas
-              </p>
+              </div>
             </div>
           </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Badge variant={'secondary'} className="gap-2">
                 <CheckCircle className="h-3.5 w-3.5"/>
-                <span>{stats.APROVADO} Aprov.</span>
+                <div className="flex items-center gap-1">
+                  {stats.APROVADO} <span>Aprov.</span>
+                </div>
             </Badge>
               <Badge variant={'secondary'} className="gap-2">
                 <Clock className="h-3.5 w-3.5"/>
-                <span>{stats.PENDENTE} Pend.</span>
+                 <div className="flex items-center gap-1">
+                  {stats.PENDENTE} <span>Pend.</span>
+                </div>
             </Badge>
               <Badge variant={'secondary'} className="gap-2">
                 <Wrench className="h-3.5 w-3.5"/>
-                <span>{stats.REPARADO} Rep.</span>
+                 <div className="flex items-center gap-1">
+                  {stats.REPARADO} <span>Rep.</span>
+                </div>
             </Badge>
             <Badge variant={'secondary'} className="gap-2">
                 <AlertTriangle className="h-3.5 w-3.5"/>
-                <span>{stats.REJEITADO} Rej.</span>
+                 <div className="flex items-center gap-1">
+                  {stats.REJEITADO} <span>Rej.</span>
+                </div>
             </Badge>
           </div>
           <Button asChild>
