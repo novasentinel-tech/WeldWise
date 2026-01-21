@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { JointForm } from './_components/joint-form';
-import { PanelLeftClose, PanelLeftOpen, Wand2, ArrowLeft } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Wand2, ArrowLeft, Trash2 } from 'lucide-react';
 import { AiRecommendationDialog } from '@/components/ai-recommendation-dialog';
 import { DeleteJointDialog } from '@/components/delete-joint-dialog';
 import { useJointStore } from '@/store/joint.store';

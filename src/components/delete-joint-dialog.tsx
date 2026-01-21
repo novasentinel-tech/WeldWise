@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import { useFirestore } from '@/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import { useJointStore } from '@/store/joint.store';
 
 interface DeleteJointDialogProps {
@@ -76,7 +76,10 @@ export function DeleteJointDialog({ projectId, equipmentId, partId, jointId, joi
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive">Deletar</Button>
+        <Button variant="destructive">
+            <Trash2 className="mr-2 h-4 w-4" />
+            Deletar
+        </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

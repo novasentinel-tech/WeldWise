@@ -15,6 +15,7 @@ import { FolderKanban, AlertTriangle, RotateCw } from 'lucide-react';
 import type { Project } from '@/lib/types';
 import { AddProjectDialog } from '@/components/add-project-dialog';
 import { EditProjectDialog } from '@/components/edit-project-dialog';
+import { DeleteProjectDialog } from '@/components/delete-project-dialog';
 import { useState, useEffect, useCallback } from 'react';
 import { useProjectStore } from '@/store/project.store';
 import { fetchProjects as fetchProjectsService } from '@/domains/projects/project.service';
@@ -150,6 +151,7 @@ export default function DashboardPage() {
                         </Link>
                     </Button>
                     <EditProjectDialog project={project} />
+                    <DeleteProjectDialog projectId={project.id} projectName={project.name} />
                 </CardFooter>
                 </Card>
             );

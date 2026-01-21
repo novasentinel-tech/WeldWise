@@ -1,4 +1,4 @@
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, doc, deleteDoc } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase';
 import type { Project } from '@/lib/types';
 
@@ -12,4 +12,9 @@ export async function fetchProjects(): Promise<Project[]> {
         ...doc.data()
     } as Project));
     return fetchedProjects;
+}
+
+export async function deleteProject(projectId: string): Promise<void> {
+    const projectDocRef = doc(firestore, 'projects', projectId);
+    await deleteDoc(projectDocRef);
 }

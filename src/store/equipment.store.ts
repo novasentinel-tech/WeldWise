@@ -4,6 +4,7 @@ import { Equipment } from '@/lib/types';
 interface EquipmentState {
   equipmentsByProject: { [projectId: string]: Equipment[] };
   setEquipments: (projectId: string, equipments: Equipment[]) => void;
+  removeEquipment: (projectId: string, equipmentId: string) => void;
   clear: () => void;
   invalidateProject: (projectId: string) => void;
 }
@@ -17,6 +18,16 @@ export const useEquipmentStore = create<EquipmentState>((set) => ({
         [projectId]: equipments,
       },
     })),
+  removeEquipment: (projectId, equipmentId) =>
+    set((state) => {
+      const projectEquipments = state.equipmentsByProject[projectId] || [];
+      return {
+        equipmentsByProject: {
+          ...state.equipmentsByProject,
+          [projectId]: projectEquipments.filter(e => e.id !== equipmentId),
+        },
+      };
+    }),
   clear: () => set({ equipmentsByProject: {} }),
   invalidateProject: (projectId) =>
     set((state) => {

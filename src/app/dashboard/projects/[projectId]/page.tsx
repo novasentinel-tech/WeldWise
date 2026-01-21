@@ -16,6 +16,7 @@ import { Factory, AlertTriangle, RotateCw, ArrowLeft } from 'lucide-react';
 import type { Equipment } from '@/lib/types';
 import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
 import { EditEquipmentDialog } from '@/components/edit-equipment-dialog';
+import { DeleteEquipmentDialog } from '@/components/delete-equipment-dialog';
 import { useEquipmentStore } from '@/store/equipment.store';
 import { fetchEquipments } from '@/domains/equipments/equipment.service';
 import { useCallback, useEffect, useState } from 'react';
@@ -114,6 +115,7 @@ function EquipmentsList({ projectId }: { projectId: string }) {
                                 </Link>
                             </Button>
                             <EditEquipmentDialog equipment={equipment} />
+                            <DeleteEquipmentDialog projectId={projectId} equipmentId={equipment.id} equipmentName={equipment.name} />
                         </CardFooter>
                     </Card>
                 ))

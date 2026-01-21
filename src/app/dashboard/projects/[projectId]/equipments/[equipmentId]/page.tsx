@@ -15,6 +15,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Cog, CheckCircle, AlertTriangle, Wrench, Clock, ChevronsRight, RotateCw, ArrowLeft } from 'lucide-react';
 import type { Part } from '@/lib/types';
 import { AddPartDialog } from '@/components/add-part-dialog';
+import { EditPartDialog } from '@/components/edit-part-dialog';
+import { DeletePartDialog } from '@/components/delete-part-dialog';
 import { usePartStore } from '@/store/part.store';
 import { fetchParts } from '@/domains/parts/part.service';
 import { useCallback, useEffect, useState } from 'react';
@@ -27,7 +29,9 @@ import { fetchJoints } from '@/domains/joints/joint.service';
 function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: string, equipmentId: string }) {
   const joints = useJointStore(s => s.jointsByPart[part.id]);
   const setJoints = useJointStore(s => s.setJoints);
-  const isLoaded = joints !== undefined;
+  const isLoaded = useJointStore(s => s.jointsByPart[part.id] !== undefined);
+  
+  const areJointsLoading = !isLoaded;
 
   useEffect(() => {
     if (!isLoaded) {
@@ -36,8 +40,6 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
       });
     }
   }, [isLoaded, projectId, equipmentId, part.id, setJoints]);
-
-  const areJointsLoading = !isLoaded;
 
   const stats = {
       jointsCount: areJointsLoading ? <Skeleton className="h-4 w-10 inline-block"/> : joints.length,
@@ -55,7 +57,7 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
             <div>
               <h3 className="font-semibold">{part.name}</h3>
               <div className="text-sm text-muted-foreground">
-                {stats.jointsCount} juntas
+                {areJointsLoading ? <Skeleton className="h-4 w-20" /> : <span>{stats.jointsCount} juntas</span>}
               </div>
             </div>
           </div>
@@ -85,11 +87,15 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
                 </div>
             </Badge>
           </div>
-          <Button asChild>
-            <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}/parts/${part.id}`}>
-              Ver Juntas <ChevronsRight className="ml-2 h-4 w-4" />
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button asChild size="sm">
+              <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}/parts/${part.id}`}>
+                Ver Juntas
+              </Link>
+            </Button>
+            <EditPartDialog part={part} />
+            <DeletePartDialog projectId={projectId} equipmentId={equipmentId} partId={part.id} partName={part.name} />
+          </div>
         </div>
       </Card>
     );

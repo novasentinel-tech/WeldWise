@@ -1,4 +1,4 @@
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, doc, deleteDoc } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase';
 import type { Part } from '@/lib/types';
 
@@ -13,4 +13,9 @@ export async function fetchParts(projectId: string, equipmentId: string): Promis
         ...doc.data()
     } as Part));
     return fetchedParts;
+}
+
+export async function deletePart(projectId: string, equipmentId: string, partId: string): Promise<void> {
+    const partDocRef = doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId);
+    await deleteDoc(partDocRef);
 }
