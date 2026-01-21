@@ -27,7 +27,7 @@ import {
 
 import { useAuthStore } from '@/store/auth.store';
 import { Icons } from '@/components/icons';
-import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose } from 'lucide-react';
+import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose, ArrowRightLeft } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -91,6 +91,12 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>
+                  <SidebarMenuButton href="/dashboard/import-export" isActive={pathname.startsWith('/dashboard/import-export')} tooltip="Importar/Exportar">
+                    <ArrowRightLeft />
+                    <span>Importar/Exportar</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
                   <SidebarMenuButton href="#" tooltip="Configurações">
                     <Settings />
                     <span>Configurações</span>
@@ -109,6 +115,12 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   <SidebarMenuButton href="/dashboard/projects" isActive={pathname.startsWith('/dashboard/projects')} tooltip="Projetos">
                     <FolderKanban />
                     <span>Projetos</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton href="/dashboard/import-export" isActive={pathname.startsWith('/dashboard/import-export')} tooltip="Importar/Exportar">
+                    <ArrowRightLeft />
+                    <span>Importar/Exportar</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 <SidebarMenuItem>

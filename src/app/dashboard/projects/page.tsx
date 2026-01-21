@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FolderKanban, FileUp, FileDown, AlertTriangle, RotateCw, Edit } from 'lucide-react';
+import { FolderKanban, AlertTriangle, RotateCw } from 'lucide-react';
 import type { Project } from '@/lib/types';
 import { AddProjectDialog } from '@/components/add-project-dialog';
 import { EditProjectDialog } from '@/components/edit-project-dialog';
@@ -23,7 +23,6 @@ export default function DashboardPage() {
   const projects = useProjectStore(s => s.projects);
   const isLoaded = useProjectStore(s => s.isLoaded);
   const setProjects = useProjectStore(s => s.setProjects);
-  const invalidateProjects = useProjectStore(s => s.invalidate);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -45,11 +44,12 @@ export default function DashboardPage() {
   }, [setProjects, isLoaded]);
 
   useEffect(() => {
-    loadProjects();
-  }, [loadProjects]);
+    if (!isLoaded) {
+        loadProjects();
+    }
+  }, [isLoaded, loadProjects]);
 
   const handleRefresh = () => {
-    invalidateProjects();
     loadProjects(true);
   }
   
@@ -63,9 +63,7 @@ export default function DashboardPage() {
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Skeleton className="h-10 w-28" />
-            <Skeleton className="h-10 w-40" />
             <Skeleton className="h-10 w-36" />
-            <Skeleton className="h-10 w-44" />
           </div>
         </div>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -105,14 +103,6 @@ export default function DashboardPage() {
             <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
                 <RotateCw className={`mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
                 {isRefreshing ? 'Atualizando...' : 'Atualizar'}
-            </Button>
-            <Button variant="outline" disabled>
-                <FileUp className="mr-2" />
-                Importar de Excel
-            </Button>
-            <Button variant="outline" disabled>
-                <FileDown className="mr-2" />
-                Exportar Dados
             </Button>
             <AddProjectDialog>
               <Button>+ Novo Projeto</Button>

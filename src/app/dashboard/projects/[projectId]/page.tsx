@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Factory, FileUp, AlertTriangle, RotateCw, ArrowLeft, Edit } from 'lucide-react';
+import { Factory, AlertTriangle, RotateCw, ArrowLeft } from 'lucide-react';
 import type { Equipment } from '@/lib/types';
 import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
 import { EditEquipmentDialog } from '@/components/edit-equipment-dialog';
@@ -23,14 +23,14 @@ import { useProjectStore } from '@/store/project.store';
 import { fetchProjects } from '@/domains/projects/project.service';
 
 function EquipmentsList({ projectId }: { projectId: string }) {
-    const equipments = useEquipmentStore(s => s.equipmentsByProject[projectId] || []);
-    const isProjectLoaded = useEquipmentStore(s => s.equipmentsByProject[projectId] !== undefined);
-    const setEquipments = useEquipmentStore(s => s.setEquipments);
+    const equipments = useEquipmentStore(state => state.equipmentsByProject[projectId] || []);
+    const isProjectLoaded = useEquipmentStore(state => state.equipmentsByProject[projectId] !== undefined);
+    const setEquipments = useEquipmentStore(state => state.setEquipments);
     
     const [error, setError] = useState<Error | null>(null);
 
-    const loadEquipments = useCallback(async () => {
-        if (isProjectLoaded) return;
+    const loadEquipments = useCallback(async (isManualRefresh = false) => {
+        if (isProjectLoaded && !isManualRefresh) return;
         setError(null);
         try {
             const fetchedEquipments = await fetchEquipments(projectId);
@@ -42,8 +42,10 @@ function EquipmentsList({ projectId }: { projectId: string }) {
     }, [projectId, setEquipments, isProjectLoaded]);
 
     useEffect(() => {
-        loadEquipments();
-    }, [loadEquipments]);
+        if (!isProjectLoaded) {
+            loadEquipments();
+        }
+    }, [isProjectLoaded, loadEquipments]);
 
     if (!isProjectLoaded) {
         return (
@@ -212,10 +214,6 @@ export default function ProjectDetailsPage() {
             <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>
                 <RotateCw className={`mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
                 {isRefreshing ? 'Atualizando...' : 'Atualizar'}
-            </Button>
-            <Button variant="outline" disabled>
-                <FileUp className="mr-2" />
-                Importar de Excel
             </Button>
             <AddEquipmentDialog projectId={projectId}>
               <Button>+ Novo Equipamento</Button>
