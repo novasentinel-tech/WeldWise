@@ -87,7 +87,7 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
                 </div>
             </Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="w-full sm:w-auto flex flex-wrap items-center justify-end gap-2">
             <Button asChild size="sm">
               <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}/parts/${part.id}`}>
                 Ver Juntas

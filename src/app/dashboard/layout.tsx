@@ -27,7 +27,7 @@ import {
 
 import { useAuthStore } from '@/store/auth.store';
 import { Icons } from '@/components/icons';
-import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose, ArrowRightLeft } from 'lucide-react';
+import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose, ArrowRightLeft, PanelLeftOpen } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -36,7 +36,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
   const loading = useAuthStore(s => s.loading);
   const logout = useAuthStore(s => s.logout);
   const pathname = usePathname();
-  const { toggleSidebar } = useSidebar();
+  const { toggleSidebar, state: sidebarState } = useSidebar();
 
   useEffect(() => {
     // Auth logic is now handled by AuthInitializer, this is a fallback
@@ -74,9 +74,9 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
             <Link href="/dashboard" className="flex-grow">
               <Icons.logo />
             </Link>
-            <Button variant="ghost" size="icon" onClick={toggleSidebar} className="h-8 w-8 group-data-[collapsible=icon]:hidden">
-                <PanelLeftClose />
-                <span className="sr-only">Fechar sidebar</span>
+            <Button variant="ghost" size="icon" onClick={toggleSidebar} className="h-8 w-8">
+              {sidebarState === 'expanded' ? <PanelLeftClose /> : <PanelLeftOpen />}
+              <span className="sr-only">Toggle Sidebar</span>
             </Button>
           </div>
         </SidebarHeader>

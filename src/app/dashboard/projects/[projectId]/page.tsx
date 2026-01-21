@@ -108,7 +108,7 @@ function EquipmentsList({ projectId }: { projectId: string }) {
                                 Visualize as peças e juntas de solda para este equipamento.
                             </p>
                         </CardContent>
-                        <CardFooter className="flex justify-end gap-2">
+                        <CardFooter className="flex flex-wrap justify-end gap-2">
                             <Button variant="outline" size="sm" asChild>
                                 <Link href={`/dashboard/projects/${projectId}/equipments/${equipment.id}`}>
                                     Ver Peças
