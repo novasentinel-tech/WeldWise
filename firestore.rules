@@ -1,10 +1,8 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
     // This rule specifically allows the collection group query on 'joints' to run,
-    // which is required for the main dashboard. This was the root cause of the
-    // persistent permission errors.
+    // which is required for the main dashboard.
     match /{path=**}/joints/{jointId} {
       allow read, write: if true;
     }

@@ -136,6 +136,10 @@
           "type": "string",
           "description": "Denormalized reference to the Project for easier querying."
         },
+        "equipmentId": {
+          "type": "string",
+          "description": "Denormalized reference to the Equipment for easier querying."
+        },
         "partId": {
           "type": "string",
           "description": "Reference to Part. (Relationship: Part 1:N Joint)"
@@ -252,32 +256,9 @@
       "required": [
         "id",
         "projectId",
+        "equipmentId",
         "partId",
-        "name",
-        "rootCR",
-        "fillingCR",
-        "finishingCR",
-        "rootStamp",
-        "fillingStamp",
-        "finishingStamp",
-        "rootDate",
-        "fillingDate",
-        "finishingDate",
-        "rootEPS",
-        "fillingEPS",
-        "finishingEPS",
-        "vaStatus",
-        "vaDate",
-        "evsStatus",
-        "evsDate",
-        "lpStatus",
-        "lpDate",
-        "rxStatus",
-        "rxDate",
-        "usStatus",
-        "usDate",
-        "status",
-        "observations"
+        "name"
       ]
     }
   },
