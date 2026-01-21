@@ -11,20 +11,58 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { FolderKanban, FileUp, FileDown, AlertTriangle } from 'lucide-react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { FolderKanban, FileUp, FileDown, AlertTriangle, RotateCw } from 'lucide-react';
+import { useFirestore } from '@/firebase';
+import { collection, query, getDocs } from 'firebase/firestore';
 import type { Project } from '@/lib/types';
 import { AddProjectDialog } from '@/components/add-project-dialog';
+import { useState, useEffect, useCallback } from 'react';
 
 export default function DashboardPage() {
   const firestore = useFirestore();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
 
-  const projectsQuery = useMemoFirebase(() => 
-    firestore ? query(collection(firestore, 'projects')) : null
-  , [firestore]);
+  const fetchProjects = useCallback(async (isManualRefresh = false) => {
+    if (!firestore) {
+      setError(new Error("Firestore is not available."));
+      if (!isManualRefresh) setIsLoading(false);
+      else setIsRefreshing(false);
+      return;
+    }
+    
+    if (isManualRefresh) {
+        setIsRefreshing(true);
+    } else {
+        setIsLoading(true);
+    }
+    setError(null);
+    
+    try {
+      const projectsQuery = query(collection(firestore, 'projects'));
+      const querySnapshot = await getDocs(projectsQuery);
+      const fetchedProjects: Project[] = querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      } as Project));
+      setProjects(fetchedProjects);
+    } catch (err: any) {
+      console.error("Failed to fetch projects:", err);
+      setError(err);
+    } finally {
+      if (isManualRefresh) {
+        setIsRefreshing(false);
+      } else {
+        setIsLoading(false);
+      }
+    }
+  }, [firestore]);
 
-  const { data: projects, isLoading, error } = useCollection<Project>(projectsQuery);
+  useEffect(() => {
+    fetchProjects();
+  }, [fetchProjects]);
   
   if (isLoading) {
     return (
@@ -35,6 +73,7 @@ export default function DashboardPage() {
             <Skeleton className="mt-2 h-4 w-72" />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
+            <Skeleton className="h-10 w-28" />
             <Skeleton className="h-10 w-40" />
             <Skeleton className="h-10 w-36" />
             <Skeleton className="h-10 w-44" />
@@ -64,20 +103,6 @@ export default function DashboardPage() {
     );
   }
 
-  if (error) {
-    return (
-        <Card className="flex flex-col items-center justify-center p-10 text-center">
-            <CardHeader>
-                <div className="mx-auto rounded-full bg-destructive/10 p-4">
-                    <AlertTriangle className="h-12 w-12 text-destructive" />
-                </div>
-                <CardTitle className="mt-4">Erro ao carregar dados</CardTitle>
-                <CardDescription>{error.message}</CardDescription>
-            </CardHeader>
-        </Card>
-    )
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -88,6 +113,10 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="outline" onClick={() => fetchProjects(true)} disabled={isRefreshing}>
+                <RotateCw className={`mr-2 ${isRefreshing ? 'animate-spin' : ''}`} />
+                {isRefreshing ? 'Atualizando...' : 'Atualizar'}
+            </Button>
             <Button variant="outline" disabled>
                 <FileUp className="mr-2" />
                 Importar de Excel
@@ -102,8 +131,20 @@ export default function DashboardPage() {
         </div>
       </div>
 
+       {error && (
+        <Card className="flex flex-col items-center justify-center p-10 text-center">
+            <CardHeader>
+                <div className="mx-auto rounded-full bg-destructive/10 p-4">
+                    <AlertTriangle className="h-12 w-12 text-destructive" />
+                </div>
+                <CardTitle className="mt-4">Erro ao carregar dados</CardTitle>
+                <CardDescription>{error.message}</CardDescription>
+            </CardHeader>
+        </Card>
+       )}
+
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {projects && projects.length > 0 ? (
+        {!error && projects.length > 0 ? (
             projects.map((project) => {
             return (
                 <Card key={project.id}>
@@ -136,7 +177,7 @@ export default function DashboardPage() {
                 </Card>
             );
             })
-        ) : (
+        ) : !error ? (
              <Card className="md:col-span-2 lg:col-span-3 flex flex-col items-center justify-center p-10 text-center">
                 <CardHeader>
                     <div className="mx-auto rounded-full bg-secondary p-4">
@@ -153,7 +194,7 @@ export default function DashboardPage() {
                     </AddProjectDialog>
                 </CardContent>
             </Card>
-        )}
+        ) : null}
       </div>
     </div>
   );
