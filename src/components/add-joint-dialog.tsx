@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore } from '@/firebase';
-import { addDoc, collection } from 'firebase/firestore';
+import { useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useJointStore } from '@/store/joint.store';
@@ -55,7 +55,7 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
     },
   });
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -93,7 +93,7 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
       observations: '',
     };
     
-    await addDoc(jointsCol, newJointData);
+    addDocumentNonBlocking(jointsCol, newJointData);
 
     toast({
       title: 'Junta Adicionada!',

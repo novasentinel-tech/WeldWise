@@ -53,7 +53,7 @@ export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogPr
     },
   });
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -64,7 +64,7 @@ export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogPr
     }
 
     const equipmentsCol = collection(firestore, 'projects', projectId, 'equipments');
-    await addDoc(equipmentsCol, { name: data.name, projectId });
+    addDocumentNonBlocking(equipmentsCol, { name: data.name, projectId });
 
     toast({
       title: 'Equipamento Adicionado!',

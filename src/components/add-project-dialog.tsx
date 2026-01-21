@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore } from '@/firebase';
-import { addDoc, collection } from 'firebase/firestore';
+import { useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useProjectStore } from '@/store/project.store';
@@ -49,7 +49,7 @@ export function AddProjectDialog({ children }: { children: React.ReactNode }) {
     },
   });
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -60,7 +60,7 @@ export function AddProjectDialog({ children }: { children: React.ReactNode }) {
     }
 
     const projectsCol = collection(firestore, 'projects');
-    await addDoc(projectsCol, { name: data.name });
+    addDocumentNonBlocking(projectsCol, { name: data.name });
 
     toast({
       title: 'Projeto Adicionado!',

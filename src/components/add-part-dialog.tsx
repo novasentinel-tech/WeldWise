@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore } from '@/firebase';
-import { addDoc, collection } from 'firebase/firestore';
+import { useFirestore, addDocumentNonBlocking } from '@/firebase';
+import { collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { usePartStore } from '@/store/part.store';
@@ -54,7 +54,7 @@ export function AddPartDialog({ children, projectId, equipmentId }: AddPartDialo
     },
   });
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -65,7 +65,7 @@ export function AddPartDialog({ children, projectId, equipmentId }: AddPartDialo
     }
 
     const partsCol = collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts');
-    await addDoc(partsCol, { 
+    addDocumentNonBlocking(partsCol, { 
       name: data.name, 
       projectId,
       equipmentId 
