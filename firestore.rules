@@ -1,16 +1,8 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // This rule allows all reads and writes on any document.
-    // It is required for all direct document/collection access (e.g., login, viewing a project).
+    // Acesso total e irrestrito a todos os documentos.
     match /{document=**} {
-      allow read, write: if true;
-    }
-
-    // This second rule is CRITICAL and was the missing piece.
-    // It explicitly allows collection group queries (like the one on the dashboard for 'joints'),
-    // which the first rule does NOT cover. This makes the database truly public.
-    match /{path=**}/joints/{jointId} {
       allow read, write: if true;
     }
   }
