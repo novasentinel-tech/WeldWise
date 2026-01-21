@@ -288,112 +288,35 @@
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profile information. This collection uses path-based ownership for private user data.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique identifier for the user, obtained from Firebase Authentication."
-            }
-          ]
-        }
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
       },
-      {
-        "path": "/projects/{projectId}",
-        "definition": {
-          "entityName": "Project",
-          "schema": {
-            "$ref": "#/backend/entities/Project"
-          },
-          "description": "Stores project data. Top-level collection for organizing equipments.",
-          "params": [
-            {
-              "name": "projectId",
-              "description": "The unique identifier for the project."
-            }
-          ]
-        }
+      "description": "Stores user profile information. This collection uses path-based ownership for private user data."
+    },
+    "/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/Project"
       },
-      {
-        "path": "/projects/{projectId}/equipments/{equipmentId}",
-        "definition": {
-          "entityName": "Equipment",
-          "schema": {
-            "$ref": "#/backend/entities/Equipment"
-          },
-          "description": "Stores equipment data, nested under a project. Uses path-based ownership.",
-          "params": [
-            {
-              "name": "projectId",
-              "description": "The unique identifier for the project."
-            },
-            {
-              "name": "equipmentId",
-              "description": "The unique identifier for the equipment."
-            }
-          ]
-        }
+      "description": "Stores project data. Top-level collection for organizing equipments."
+    },
+    "/projects/{projectId}/equipments/{equipmentId}": {
+      "schema": {
+        "$ref": "#/entities/Equipment"
       },
-      {
-        "path": "/projects/{projectId}/equipments/{equipmentId}/parts/{partId}",
-        "definition": {
-          "entityName": "Part",
-          "schema": {
-            "$ref": "#/backend/entities/Part"
-          },
-          "description": "Stores part data, related to a specific equipment. Uses path-based ownership.",
-          "params": [
-            {
-              "name": "projectId",
-              "description": "The unique identifier for the project."
-            },
-            {
-              "name": "equipmentId",
-              "description": "The unique identifier for the equipment."
-            },
-            {
-              "name": "partId",
-              "description": "The unique identifier for the part."
-            }
-          ]
-        }
+      "description": "Stores equipment data, nested under a project. Uses path-based ownership."
+    },
+    "/projects/{projectId}/equipments/{equipmentId}/parts/{partId}": {
+      "schema": {
+        "$ref": "#/entities/Part"
       },
-      {
-        "path": "/projects/{projectId}/equipments/{equipmentId}/parts/{partId}/joints/{jointId}",
-        "definition": {
-          "entityName": "Joint",
-          "schema": {
-            "$ref": "#/backend/entities/Joint"
-          },
-          "description": "Stores joint data, related to a specific part. Uses path-based ownership.",
-          "params": [
-            {
-              "name": "projectId",
-              "description": "The unique identifier for the project."
-            },
-            {
-              "name": "equipmentId",
-              "description": "The unique identifier for the equipment."
-            },
-            {
-              "name": "partId",
-              "description": "The unique identifier for the part."
-            },
-            {
-              "name": "jointId",
-              "description": "The unique identifier for the joint."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The data structure is updated to introduce a top-level 'projects' collection to satisfy the user's requirement for a 'PROJETO -> EQUIPAMENTO -> PEÇA -> JUNTA' hierarchy. This hierarchical structure is scalable and allows for efficient, targeted queries at each level (project, equipment, part, joint), which is essential for managing a large number of joints (+2000) as specified by the user. Each document in a subcollection contains the ID of its parent, ensuring relational integrity and simplifying authorization rules based on the document path."
+      "description": "Stores part data, related to a specific equipment. Uses path-based ownership."
+    },
+    "/projects/{projectId}/equipments/{equipmentId}/parts/{partId}/joints/{jointId}": {
+      "schema": {
+        "$ref": "#/entities/Joint"
+      },
+      "description": "Stores joint data, related to a specific part. Uses path-based ownership."
+    }
   }
 }
