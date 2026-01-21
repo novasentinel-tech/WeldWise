@@ -154,7 +154,9 @@ export default function ProjectDetailsPage() {
   const params = useParams<{ projectId: string }>();
   const projectId = params.projectId;
   
-  const { projects, isLoaded: areProjectsLoaded, setProjects } = useProjectStore();
+  const projects = useProjectStore(s => s.projects);
+  const areProjectsLoaded = useProjectStore(s => s.isLoaded);
+  const setProjects = useProjectStore(s => s.setProjects);
   const project = projects.find(p => p.id === projectId);
 
   const invalidateProjectEquipments = useEquipmentStore(s => s.invalidateProject);

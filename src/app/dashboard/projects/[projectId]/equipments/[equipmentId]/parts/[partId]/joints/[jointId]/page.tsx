@@ -17,12 +17,9 @@ export default function JointDetailPage() {
   const { projectId, equipmentId, partId, jointId } = params;
   const { state: sidebarState, toggleSidebar } = useSidebar();
 
-  const { jointsByPart, isPartLoaded, setJoints } = useJointStore(s => ({
-    jointsByPart: s.jointsByPart,
-    isPartLoaded: s.jointsByPart[partId as string] !== undefined,
-    setJoints: s.setJoints,
-  }));
-  const joint = jointsByPart[partId as string]?.find(j => j.id === jointId);
+  const joint = useJointStore(s => s.jointsByPart[partId as string]?.find(j => j.id === jointId));
+  const setJoints = useJointStore(s => s.setJoints);
+  const isPartLoaded = useJointStore(s => s.jointsByPart[partId as string] !== undefined);
 
   useEffect(() => {
     if (!isPartLoaded) {

@@ -177,11 +177,9 @@ export default function EquipmentPartsPage() {
   const params = useParams<{ projectId: string, equipmentId: string }>();
   const { projectId, equipmentId } = params;
 
-  const { equipmentsByProject, isProjectLoaded, setEquipments } = useEquipmentStore(s => ({
-    equipmentsByProject: s.equipmentsByProject,
-    isProjectLoaded: s.equipmentsByProject[projectId as string] !== undefined,
-    setEquipments: s.setEquipments,
-  }));
+  const equipmentsByProject = useEquipmentStore(s => s.equipmentsByProject);
+  const isProjectLoaded = useEquipmentStore(s => s.equipmentsByProject[projectId as string] !== undefined);
+  const setEquipments = useEquipmentStore(s => s.setEquipments);
   const equipment = equipmentsByProject[projectId as string]?.find(e => e.id === equipmentId);
 
   useEffect(() => {

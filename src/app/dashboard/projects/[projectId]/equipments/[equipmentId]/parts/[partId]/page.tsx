@@ -183,11 +183,9 @@ export default function PartJointsPage() {
   const params = useParams<{ projectId: string, equipmentId: string; partId: string }>();
   const { projectId, equipmentId, partId } = params;
 
-  const { partsByEquipment, isEquipmentLoaded, setParts } = usePartStore(s => ({
-    partsByEquipment: s.partsByEquipment,
-    isEquipmentLoaded: s.partsByEquipment[equipmentId as string] !== undefined,
-    setParts: s.setParts,
-  }));
+  const partsByEquipment = usePartStore(s => s.partsByEquipment);
+  const isEquipmentLoaded = usePartStore(s => s.partsByEquipment[equipmentId as string] !== undefined);
+  const setParts = usePartStore(s => s.setParts);
   const part = partsByEquipment[equipmentId as string]?.find(p => p.id === partId);
 
   useEffect(() => {
