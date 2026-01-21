@@ -78,17 +78,3 @@ export interface Project {
     id: string;
     name: string;
 }
-
-// This is the old user type, keeping for reference for login mapping
-export interface User {
-  id: number;
-  username: string;
-  password?: string;
-  fullName: string;
-  email: string;
-  department: string;
-  role: 'Inspetor' | 'Supervisor' | 'Admin';
-  lastLogin: string;
-}
-
-    

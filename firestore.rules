@@ -1,12 +1,6 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Permite a consulta de grupo de coleção (necessária para o dashboard)
-    match /{path=**}/joints/{jointId} {
-      allow read, write: if true;
-    }
-
-    // Permite o acesso a todos os outros documentos
     match /{document=**} {
       allow read, write: if true;
     }

@@ -19,9 +19,9 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/context/auth-provider';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   fullName: z.string().min(3, {
@@ -30,13 +30,10 @@ const formSchema = z.object({
   email: z.string().email({
     message: 'Por favor, insira um e-mail válido.',
   }),
-  password: z.string().min(6, {
-    message: 'A senha deve ter no mínimo 6 caracteres.',
-  }),
 });
 
 export default function RegisterPage() {
-  const { signUp } = useAuth();
+  const { signUp, loading } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -45,16 +42,15 @@ export default function RegisterPage() {
     defaultValues: {
       fullName: '',
       email: '',
-      password: '',
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
-    const result = await signUp(values.fullName, values.email, values.password);
+    const result = await signUp(values.fullName, values.email);
     if (!result.success) {
       setError(result.error || 'Ocorreu um erro desconhecido durante o registro.');
-      form.reset({ ...values, password: ''});
+      form.reset({ ...values });
     }
   }
 
@@ -97,19 +93,6 @@ export default function RegisterPage() {
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Senha</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
@@ -121,8 +104,9 @@ export default function RegisterPage() {
                  <Button type="button" variant="outline" onClick={() => router.push('/login')}>
                   Voltar para Login
                 </Button>
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? 'Registrando...' : 'Registrar'}
+                <Button type="submit" disabled={loading}>
+                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {loading ? 'Registrando...' : 'Registrar'}
                 </Button>
               </div>
             </form>

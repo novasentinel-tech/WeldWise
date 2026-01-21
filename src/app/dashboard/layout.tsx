@@ -26,7 +26,7 @@ import {
   SidebarFooter
 } from '@/components/ui/sidebar';
 
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/context/auth-provider';
 import { Icons } from '@/components/icons';
 import { FolderKanban, LogOut, Settings, Users, LayoutDashboard } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';

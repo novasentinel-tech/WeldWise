@@ -19,21 +19,18 @@ import {
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Icons } from '@/components/icons';
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth } from '@/context/auth-provider';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   email: z.string().email({
     message: 'Por favor, insira um e-mail válido.',
   }),
-  password: z.string().min(1, {
-    message: 'Senha é obrigatória.',
-  }),
 });
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, loading } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
@@ -41,16 +38,15 @@ export default function LoginPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       email: '',
-      password: '',
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
-    const result = await login(values.email, values.password);
+    const result = await login(values.email);
     if (!result.success) {
-      setError(result.error || 'Credenciais inválidas. Verifique o e-mail e a senha.');
-      form.reset({ email: values.email, password: ''});
+      setError(result.error || 'Credenciais inválidas. Verifique o e-mail.');
+      form.reset({ email: values.email });
     }
   }
 
@@ -62,7 +58,7 @@ export default function LoginPage() {
             <Icons.logo />
           </div>
           <CardTitle className="text-2xl">Sistema de Registro de Juntas de Solda</CardTitle>
-          <CardDescription>Faça login para acessar o painel</CardDescription>
+          <CardDescription>Faça login com seu e-mail para acessar o painel</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -80,19 +76,6 @@ export default function LoginPage() {
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Senha</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
@@ -101,27 +84,19 @@ export default function LoginPage() {
                 </Alert>
               )}
               <div className="flex items-center justify-between pt-2">
-                <Button type="button" variant="outline" onClick={() => router.push('/')}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={form.formState.isSubmitting}>
-                  {form.formState.isSubmitting ? 'Entrando...' : 'Login'}
+                 <Link href="/register">
+                  <Button type="button" variant="outline">
+                    Criar Conta
+                  </Button>
+                </Link>
+                <Button type="submit" disabled={loading}>
+                  {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  {loading ? 'Entrando...' : 'Login'}
                 </Button>
               </div>
             </form>
           </Form>
         </CardContent>
-        <CardFooter className="flex justify-center">
-            <p className="text-sm text-muted-foreground">
-                Não tem uma conta?{' '}
-                <Link
-                    href="/register"
-                    className="font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                    Registre-se aqui.
-                </Link>
-            </p>
-        </CardFooter>
       </Card>
     </div>
   );
