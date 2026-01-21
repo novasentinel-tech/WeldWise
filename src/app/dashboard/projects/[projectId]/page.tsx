@@ -12,8 +12,8 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Factory, FileUp, AlertTriangle, RotateCw } from 'lucide-react';
-import type { Equipment, Project } from '@/lib/types';
+import { Factory, FileUp, AlertTriangle, RotateCw, ArrowLeft } from 'lucide-react';
+import type { Equipment } from '@/lib/types';
 import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
 import { useEquipmentStore } from '@/store/equipment.store';
 import { fetchEquipments } from '@/domains/equipments/equipment.service';
@@ -181,7 +181,7 @@ export default function ProjectDetailsPage() {
     setTimeout(() => setIsRefreshing(false), 1000); // Visual feedback
   };
 
-  const isLoadingProject = !areProjectsLoaded;
+  const isLoadingProject = !project && !areProjectsLoaded;
 
   if (isLoadingProject || !projectId) {
     return (
@@ -211,11 +211,19 @@ export default function ProjectDetailsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Equipamentos de {project.name}</h1>
-          <p className="text-muted-foreground">
-            Gerencie e inspecione as juntas de solda dos equipamentos.
-          </p>
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" asChild>
+            <Link href="/dashboard/projects">
+              <ArrowLeft />
+              <span className="sr-only">Voltar para projetos</span>
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Equipamentos de {project.name}</h1>
+            <p className="text-muted-foreground">
+              Gerencie e inspecione as juntas de solda dos equipamentos.
+            </p>
+          </div>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
             <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>

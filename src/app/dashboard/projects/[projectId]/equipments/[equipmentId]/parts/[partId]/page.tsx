@@ -11,8 +11,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit, RotateCw } from 'lucide-react';
-import type { Joint, JointStatus, Part } from '@/lib/types';
+import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit, RotateCw, ArrowLeft } from 'lucide-react';
+import type { Joint, JointStatus } from '@/lib/types';
 import { AddJointDialog } from '@/components/add-joint-dialog';
 import { useJointStore } from '@/store/joint.store';
 import { fetchJoints } from '@/domains/joints/joint.service';
@@ -183,11 +183,10 @@ export default function PartJointsPage() {
   const params = useParams<{ projectId: string, equipmentId: string; partId: string }>();
   const { projectId, equipmentId, partId } = params;
 
-  const partsByEquipment = usePartStore(s => s.partsByEquipment);
+  const part = usePartStore(s => s.partsByEquipment[equipmentId as string]?.find(p => p.id === partId));
   const isEquipmentLoaded = usePartStore(s => s.partsByEquipment[equipmentId as string] !== undefined);
   const setParts = usePartStore(s => s.setParts);
-  const part = partsByEquipment[equipmentId as string]?.find(p => p.id === partId);
-
+  
   useEffect(() => {
     if (!isEquipmentLoaded) {
       async function load() {
@@ -207,7 +206,7 @@ export default function PartJointsPage() {
     setTimeout(() => setIsRefreshing(false), 1000);
   };
 
-  const isLoadingPart = !part;
+  const isLoadingPart = !part && !isEquipmentLoaded;
   
   if (isLoadingPart || !projectId || !equipmentId || !partId) {
      return (
@@ -237,11 +236,19 @@ export default function PartJointsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Juntas de {part.name}</h1>
-          <p className="text-muted-foreground">
-            Visualize e edite os detalhes de cada junta de solda.
-          </p>
+        <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" asChild>
+                <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}`}>
+                    <ArrowLeft />
+                    <span className="sr-only">Voltar para peças</span>
+                </Link>
+            </Button>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight">Juntas de {part.name}</h1>
+              <p className="text-muted-foreground">
+                Visualize e edite os detalhes de cada junta de solda.
+              </p>
+            </div>
         </div>
         <div className="flex items-center gap-2">
             <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>

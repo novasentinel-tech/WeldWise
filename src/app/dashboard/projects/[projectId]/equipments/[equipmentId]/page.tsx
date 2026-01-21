@@ -12,7 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Cog, CheckCircle, AlertTriangle, Wrench, Clock, ChevronsRight, RotateCw } from 'lucide-react';
+import { Cog, CheckCircle, AlertTriangle, Wrench, Clock, ChevronsRight, RotateCw, ArrowLeft } from 'lucide-react';
 import type { Part } from '@/lib/types';
 import { AddPartDialog } from '@/components/add-part-dialog';
 import { usePartStore } from '@/store/part.store';
@@ -177,10 +177,10 @@ export default function EquipmentPartsPage() {
   const params = useParams<{ projectId: string, equipmentId: string }>();
   const { projectId, equipmentId } = params;
 
-  const equipmentsByProject = useEquipmentStore(s => s.equipmentsByProject);
+  const equipment = useEquipmentStore(s => s.equipmentsByProject[projectId as string]?.find(e => e.id === equipmentId));
   const isProjectLoaded = useEquipmentStore(s => s.equipmentsByProject[projectId as string] !== undefined);
   const setEquipments = useEquipmentStore(s => s.setEquipments);
-  const equipment = equipmentsByProject[projectId as string]?.find(e => e.id === equipmentId);
+  
 
   useEffect(() => {
     if (!isProjectLoaded) {
@@ -202,7 +202,7 @@ export default function EquipmentPartsPage() {
     setTimeout(() => setIsRefreshing(false), 1000); // Visual feedback
   };
   
-  const isLoadingEquipment = !equipment;
+  const isLoadingEquipment = !equipment && !isProjectLoaded;
 
   if (isLoadingEquipment || !projectId || !equipmentId) {
     return (
@@ -232,11 +232,19 @@ export default function EquipmentPartsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Peças de {equipment.name}</h1>
-          <p className="text-muted-foreground">
-            Selecione uma peça para ver as juntas de solda associadas.
-          </p>
+        <div className="flex items-center gap-4">
+            <Button variant="outline" size="icon" asChild>
+                <Link href={`/dashboard/projects/${projectId}`}>
+                    <ArrowLeft />
+                    <span className="sr-only">Voltar para equipamentos</span>
+                </Link>
+            </Button>
+            <div>
+                <h1 className="text-2xl font-bold tracking-tight">Peças de {equipment.name}</h1>
+                <p className="text-muted-foreground">
+                    Selecione uma peça para ver as juntas de solda associadas.
+                </p>
+            </div>
         </div>
         <div className="flex items-center gap-2">
             <Button variant="outline" onClick={handleRefresh} disabled={isRefreshing}>

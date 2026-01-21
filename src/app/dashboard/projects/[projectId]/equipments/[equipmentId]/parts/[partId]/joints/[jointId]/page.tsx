@@ -1,10 +1,11 @@
 'use client';
 
 import { notFound, useParams } from 'next/navigation';
+import Link from 'next/link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { JointForm } from './_components/joint-form';
-import { PanelLeftClose, PanelLeftOpen, Wand2 } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, Wand2, ArrowLeft } from 'lucide-react';
 import { AiRecommendationDialog } from '@/components/ai-recommendation-dialog';
 import { DeleteJointDialog } from '@/components/delete-joint-dialog';
 import { useJointStore } from '@/store/joint.store';
@@ -32,7 +33,7 @@ export default function JointDetailPage() {
   }, [isPartLoaded, projectId, equipmentId, partId, setJoints]);
 
 
-  const isLoading = !joint;
+  const isLoading = !joint && !isPartLoaded;
 
   if (isLoading) {
     return (
@@ -69,11 +70,19 @@ export default function JointDetailPage() {
   return (
     <div className="space-y-6">
        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Editar Junta: {joint.name}</h1>
-          <p className="text-muted-foreground">
-            Atualize as informações de soldagem e os resultados dos ensaios.
-          </p>
+        <div className="flex items-center gap-4">
+          <Button variant="outline" size="icon" asChild>
+            <Link href={`/dashboard/projects/${projectId}/equipments/${equipmentId}/parts/${partId}`}>
+              <ArrowLeft />
+              <span className="sr-only">Voltar para juntas</span>
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Editar Junta: {joint.name}</h1>
+            <p className="text-muted-foreground">
+              Atualize as informações de soldagem e os resultados dos ensaios.
+            </p>
+          </div>
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
             <AiRecommendationDialog joint={joint}>
