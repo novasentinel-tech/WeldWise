@@ -84,28 +84,36 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
           <SidebarMenu>
             {user.role !== 'Inspetor' && (
               <SidebarMenuItem>
-                <SidebarMenuButton href="/dashboard" isActive={pathname === '/dashboard'} tooltip="Visão Geral">
-                  <LayoutDashboard />
-                  <span>Visão Geral</span>
+                <SidebarMenuButton asChild isActive={pathname === '/dashboard'} tooltip="Visão Geral">
+                  <Link href="/dashboard">
+                    <LayoutDashboard />
+                    <span>Visão Geral</span>
+                  </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             )}
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/projects" isActive={pathname.startsWith('/dashboard/projects')} tooltip="Projetos">
-                <FolderKanban />
-                <span>Projetos</span>
+              <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/projects')} tooltip="Projetos">
+                <Link href="/dashboard/projects">
+                  <FolderKanban />
+                  <span>Projetos</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/import-export" isActive={pathname.startsWith('/dashboard/import-export')} tooltip="Importar/Exportar">
-                <ArrowRightLeft />
-                <span>Importar/Exportar</span>
-              </SidebarMenuButton>
+               <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/import-export')} tooltip="Importar/Exportar">
+                  <Link href="/dashboard/import-export">
+                    <ArrowRightLeft />
+                    <span>Importar/Exportar</span>
+                  </Link>
+                </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton href="/dashboard/users" isActive={pathname.startsWith('/dashboard/users')} tooltip="Usuários">
-                <Users />
-                <span>Usuários</span>
+               <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/users')} tooltip="Usuários">
+                <Link href="/dashboard/users">
+                  <Users />
+                  <span>Usuários</span>
+                </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
