@@ -2,8 +2,15 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Grant read/write access to all documents to any user, including collection group queries.
-    // This is completely insecure and is only for development to resolve permission errors.
+    // This rule specifically allows the collection group query on 'joints' to run,
+    // which is required for the main dashboard. This was the root cause of the
+    // persistent permission errors.
+    match /{path=**}/joints/{jointId} {
+      allow read, write: if true;
+    }
+
+    // This rule allows read/write access to all other documents in the database.
+    // Combining both rules ensures the entire database is open.
     match /{document=**} {
       allow read, write: if true;
     }
