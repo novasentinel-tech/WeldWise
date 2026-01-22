@@ -94,7 +94,6 @@ export default function LoginPage() {
                   data-ai-hint={image.hint}
                   priority={true}
                 />
-                <div className="absolute inset-0 bg-black/60" />
               </div>
             </CarouselItem>
           ))}
