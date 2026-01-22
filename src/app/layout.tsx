@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/toaster";
 import "./globals.css";
-import { FirebaseClientProvider } from "@/firebase/client-provider";
-import AuthInitializer from "@/components/auth-initializer";
+import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
   title: "WeldWise",
@@ -25,11 +24,9 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <FirebaseClientProvider>
-          <AuthInitializer />
+        <Providers>
           {children}
-        </FirebaseClientProvider>
-        <Toaster />
+        </Providers>
       </body>
     </html>
   );
