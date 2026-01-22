@@ -1,26 +1,26 @@
 [
   {
-    "id": "welder-working",
-    "src": "https://images.unsplash.com/photo-1612394235472-835c661a5503?q=80&w=2070&auto=format&fit=crop",
-    "alt": "A welder seen from a low angle, surrounded by industrial equipment and creating a bright light.",
-    "hint": "industrial welder"
+    "id": "industrial-1",
+    "src": "https://picsum.photos/seed/industrial1/1920/1080",
+    "alt": "A sprawling industrial complex with smokestacks under a dramatic sky.",
+    "hint": "industrial complex"
   },
   {
-    "id": "welding-pipe-sparks",
-    "src": "https://images.unsplash.com/photo-1533088515434-d49e62e19614?q=80&w=2070&auto=format&fit=crop",
-    "alt": "A welder in a protective mask working on a large pipe, with a shower of sparks.",
-    "hint": "pipe welding"
+    "id": "factory-interior",
+    "src": "https://picsum.photos/seed/factory2/1920/1080",
+    "alt": "The interior of a modern factory with robotic arms and conveyor belts.",
+    "hint": "modern factory"
   },
   {
-    "id": "oil-rig-sunset",
-    "src": "https://images.unsplash.com/photo-1572097011985-3c1a2d585483?q=80&w=1934&auto=format&fit=crop",
-    "alt": "An offshore oil rig platform silhouetted against a dramatic sunset over the ocean.",
-    "hint": "oil rig"
+    "id": "metal-gears",
+    "src": "https://picsum.photos/seed/gears3/1920/1080",
+    "alt": "A close-up shot of large, interlocking metal gears of a heavy machine.",
+    "hint": "metal gears"
   },
   {
-    "id": "sparks-closeup",
-    "src": "https://images.unsplash.com/photo-1581094376280-54a8839b6f13?q=80&w=2070&auto=format&fit=crop",
-    "alt": "A close-up macro shot of bright orange welding sparks against a dark industrial background.",
-    "hint": "welding sparks"
+    "id": "night-plant",
+    "src": "https://picsum.photos/seed/refinery4/1920/1080",
+    "alt": "A refinery or power plant illuminated against the night sky.",
+    "hint": "industrial plant"
   }
 ]

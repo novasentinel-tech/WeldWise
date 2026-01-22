@@ -83,16 +83,16 @@ export default function LoginPage() {
         onMouseLeave={plugin.current.reset}
       >
         <CarouselContent>
-          {imageData.map((image) => (
+          {imageData.map((image, index) => (
             <CarouselItem key={image.id}>
-              <div className="relative h-screen w-screen">
+              <div className="relative h-screen">
                 <Image
                   src={image.src}
                   alt={image.alt}
                   fill
                   className="object-cover"
                   data-ai-hint={image.hint}
-                  priority={true}
+                  priority={index === 0}
                 />
               </div>
             </CarouselItem>
