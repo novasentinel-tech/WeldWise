@@ -22,11 +22,13 @@ import { fetchEquipments } from '@/domains/equipments/equipment.service';
 import { useCallback, useEffect, useState } from 'react';
 import { useProjectStore } from '@/store/project.store';
 import { fetchProjects } from '@/domains/projects/project.service';
+import { useAuthStore } from '@/store/auth.store';
 
 function EquipmentsList({ projectId }: { projectId: string }) {
     const equipments = useEquipmentStore(state => state.equipmentsByProject[projectId] || []);
     const isProjectLoaded = useEquipmentStore(state => state.equipmentsByProject[projectId] !== undefined);
     const setEquipments = useEquipmentStore(state => state.setEquipments);
+    const user = useAuthStore(state => state.user);
     
     const [error, setError] = useState<Error | null>(null);
 
@@ -115,7 +117,7 @@ function EquipmentsList({ projectId }: { projectId: string }) {
                                 </Link>
                             </Button>
                             <EditEquipmentDialog equipment={equipment} />
-                            <DeleteEquipmentDialog projectId={projectId} equipmentId={equipment.id} equipmentName={equipment.name} />
+                            {user?.role === 'Admin' && <DeleteEquipmentDialog projectId={projectId} equipmentId={equipment.id} equipmentName={equipment.name} />}
                         </CardFooter>
                     </Card>
                 ))

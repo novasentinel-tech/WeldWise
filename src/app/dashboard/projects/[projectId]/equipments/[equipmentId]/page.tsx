@@ -24,12 +24,14 @@ import { useEquipmentStore } from '@/store/equipment.store';
 import { fetchEquipments } from '@/domains/equipments/equipment.service';
 import { useJointStore } from '@/store/joint.store';
 import { fetchJoints } from '@/domains/joints/joint.service';
+import { useAuthStore } from '@/store/auth.store';
 
 
 function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: string, equipmentId: string }) {
   const joints = useJointStore(s => s.jointsByPart[part.id] || []);
   const setJoints = useJointStore(s => s.setJoints);
   const isLoaded = useJointStore(s => s.jointsByPart[part.id] !== undefined);
+  const user = useAuthStore(s => s.user);
   
   const areJointsLoading = !isLoaded;
 
@@ -99,7 +101,7 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
               </Link>
             </Button>
             <EditPartDialog part={part} />
-            <DeletePartDialog projectId={projectId} equipmentId={equipmentId} partId={part.id} partName={part.name} />
+            {user?.role === 'Admin' && <DeletePartDialog projectId={projectId} equipmentId={equipmentId} partId={part.id} partName={part.name} />}
           </div>
         </div>
       </Card>

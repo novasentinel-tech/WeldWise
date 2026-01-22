@@ -12,11 +12,13 @@ import { useJointStore } from '@/store/joint.store';
 import { useEffect } from 'react';
 import { fetchJoints } from '@/domains/joints/joint.service';
 import { useSidebar } from '@/components/ui/sidebar';
+import { useAuthStore } from '@/store/auth.store';
 
 export default function JointDetailPage() {
   const params = useParams<{ projectId: string, equipmentId: string; partId: string; jointId: string }>();
   const { projectId, equipmentId, partId, jointId } = params;
   const { state: sidebarState, toggleSidebar } = useSidebar();
+  const user = useAuthStore(s => s.user);
 
   const joint = useJointStore(s => s.jointsByPart[partId as string]?.find(j => j.id === jointId));
   const setJoints = useJointStore(s => s.setJoints);
@@ -95,13 +97,15 @@ export default function JointDetailPage() {
               {sidebarState === 'expanded' ? <PanelLeftClose /> : <PanelLeftOpen />}
               <span className="sr-only">Toggle Sidebar</span>
             </Button>
-            <DeleteJointDialog
-                projectId={projectId as string}
-                equipmentId={equipmentId as string}
-                partId={partId as string}
-                jointId={jointId as string}
-                jointName={joint.name}
-            />
+            {user?.role === 'Admin' && (
+              <DeleteJointDialog
+                  projectId={projectId as string}
+                  equipmentId={equipmentId as string}
+                  partId={partId as string}
+                  jointId={jointId as string}
+                  jointName={joint.name}
+              />
+            )}
         </div>
       </div>
       

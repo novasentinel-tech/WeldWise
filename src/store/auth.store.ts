@@ -18,7 +18,7 @@ interface AuthState {
   setLoading: (loading: boolean) => void;
   checkUserSession: (router: any, pathname: string) => Promise<void>;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signUp: (fullName: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signUp: (fullName: string, email: string, password: string, role: 'Admin' | 'Inspetor') => Promise<{ success: boolean; error?: string }>;
   logout: (router: any) => void;
 }
 
@@ -92,7 +92,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
-  signUp: async (fullName, email, password) => {
+  signUp: async (fullName, email, password, role) => {
     set({ loading: true });
     const usersRef = collection(firestore, "users");
     const q = query(usersRef, where("email", "==", email));
@@ -112,7 +112,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             password,
             username: email.split('@')[0],
             department: 'Controle de Qualidade',
-            role: 'Inspetor',
+            role: role,
             lastLogin: Timestamp.now(),
         };
         await setDoc(docRef, newUserProfile);

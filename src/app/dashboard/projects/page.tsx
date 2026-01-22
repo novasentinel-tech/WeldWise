@@ -19,11 +19,13 @@ import { DeleteProjectDialog } from '@/components/delete-project-dialog';
 import { useState, useEffect, useCallback } from 'react';
 import { useProjectStore } from '@/store/project.store';
 import { fetchProjects as fetchProjectsService } from '@/domains/projects/project.service';
+import { useAuthStore } from '@/store/auth.store';
 
 export default function DashboardPage() {
   const projects = useProjectStore(s => s.projects);
   const isLoaded = useProjectStore(s => s.isLoaded);
   const setProjects = useProjectStore(s => s.setProjects);
+  const user = useAuthStore(s => s.user);
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -151,7 +153,7 @@ export default function DashboardPage() {
                         </Link>
                     </Button>
                     <EditProjectDialog project={project} />
-                    <DeleteProjectDialog projectId={project.id} projectName={project.name} />
+                    {user?.role === 'Admin' && <DeleteProjectDialog projectId={project.id} projectName={project.name} />}
                 </CardFooter>
                 </Card>
             );

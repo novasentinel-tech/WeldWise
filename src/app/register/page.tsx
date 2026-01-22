@@ -22,6 +22,7 @@ import { Icons } from '@/components/icons';
 import { useAuthStore } from '@/store/auth.store';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const formSchema = z.object({
   fullName: z.string().min(3, {
@@ -33,6 +34,9 @@ const formSchema = z.object({
   password: z.string().min(6, {
     message: 'A senha deve ter no mínimo 6 caracteres.',
   }),
+  role: z.enum(['Admin', 'Inspetor'], {
+    required_error: "Você precisa selecionar uma função."
+  })
 });
 
 export default function RegisterPage() {
@@ -49,6 +53,7 @@ export default function RegisterPage() {
       fullName: '',
       email: '',
       password: '',
+      role: 'Inspetor',
     },
   });
 
@@ -60,7 +65,7 @@ export default function RegisterPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
-    const result = await signUp(values.fullName, values.email, values.password);
+    const result = await signUp(values.fullName, values.email, values.password, values.role);
     if (result.success) {
         router.push('/dashboard');
     } else {
@@ -117,6 +122,27 @@ export default function RegisterPage() {
                     <FormControl>
                       <Input type="password" placeholder="********" {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+               <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Função</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione uma função" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="Admin">Admin</SelectItem>
+                        <SelectItem value="Inspetor">Inspetor</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

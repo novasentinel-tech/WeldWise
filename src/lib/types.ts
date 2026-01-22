@@ -8,7 +8,7 @@ export interface UserProfile {
   email: string;
   password?: string;
   department: string;
-  role: 'Inspetor' | 'Supervisor' | 'Admin';
+  role: 'Admin' | 'Inspetor';
   lastLogin: Timestamp;
 }
 

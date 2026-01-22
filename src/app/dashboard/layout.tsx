@@ -82,7 +82,7 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarContent>
           <SidebarMenu>
-            {user.role !== 'Inspetor' && (
+            {user.role === 'Admin' && (
               <SidebarMenuItem>
                 <SidebarMenuButton asChild isActive={pathname === '/dashboard'} tooltip="Visão Geral">
                   <Link href="/dashboard">
@@ -100,30 +100,34 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/import-export')} tooltip="Importar/Exportar">
-                  <Link href="/dashboard/import-export">
-                    <ArrowRightLeft />
-                    <span>Importar/Exportar</span>
-                  </Link>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
-             <SidebarMenuItem>
-               <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/reports')} tooltip="Relatórios">
-                  <Link href="/dashboard/reports">
-                    <FileText />
-                    <span>Relatórios</span>
-                  </Link>
-                </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-               <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/users')} tooltip="Usuários">
-                <Link href="/dashboard/users">
-                  <Users />
-                  <span>Usuários</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
+            {user.role === 'Admin' && (
+              <>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/import-export')} tooltip="Importar/Exportar">
+                      <Link href="/dashboard/import-export">
+                        <ArrowRightLeft />
+                        <span>Importar/Exportar</span>
+                      </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/reports')} tooltip="Relatórios">
+                      <Link href="/dashboard/reports">
+                        <FileText />
+                        <span>Relatórios</span>
+                      </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/users')} tooltip="Usuários">
+                    <Link href="/dashboard/users">
+                      <Users />
+                      <span>Usuários</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </>
+            )}
             <SidebarMenuItem>
               <SidebarMenuButton href="#" tooltip="Configurações" className="cursor-not-allowed opacity-50">
                 <Settings />
