@@ -24,9 +24,19 @@ const downloadFile = (base64: string, fileName: string) => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = fileName;
+    
     document.body.appendChild(link);
     link.click();
-    document.body.removeChild(link);
+    
+    // Clean up after the click has been processed.
+    // Use a timeout to avoid a race condition where React might interfere.
+    setTimeout(() => {
+        if (document.body.contains(link)) {
+            document.body.removeChild(link);
+        }
+        // Revoke the object URL to free up memory.
+        URL.revokeObjectURL(link.href);
+    }, 100);
 };
 
 
