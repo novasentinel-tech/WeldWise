@@ -238,30 +238,30 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
         return date ? Timestamp.fromDate(date) : null;
     }
 
-    const firestoreData: Omit<Joint, 'id'> = {
-      projectId: joint.projectId,
-      equipmentId: joint.equipmentId,
-      partId: joint.partId,
-      name: data.name,
-      rootCR: data.rootCR ?? "",
-      rootStamp: data.rootStamp ?? "",
-      rootDate: toTimestampOrNull(data.rootDate),
-      rootEPS: data.rootEPS ?? "",
-      fillingCR: data.fillingCR ?? "",
-      fillingStamp: data.fillingStamp ?? "",
-      fillingDate: toTimestampOrNull(data.fillingDate),
-      fillingEPS: data.fillingEPS ?? "",
-      finishingCR: data.finishingCR ?? "",
-      finishingStamp: data.finishingStamp ?? "",
-      finishingDate: toTimestampOrNull(data.finishingDate),
-      finishingEPS: data.finishingEPS ?? "",
-      va: { status: data.vaStatus || 'Pendente', date: toTimestampOrNull(data.vaDate) },
-      evs: { status: data.evsStatus || 'Pendente', date: toTimestampOrNull(data.evsDate) },
-      lp: { status: data.lpStatus || 'Pendente', date: toTimestampOrNull(data.lpDate) },
-      rx: { status: data.rxStatus || 'Pendente', date: toTimestampOrNull(data.rxDate) },
-      us: { status: data.usStatus || 'Pendente', date: toTimestampOrNull(data.usDate) },
-      status: data.status || 'PENDENTE',
-      observations: data.observations ?? "",
+    const firestoreData = {
+        projectId: joint.projectId,
+        equipmentId: joint.equipmentId,
+        partId: joint.partId,
+        name: data.name,
+        rootCR: data.rootCR ?? "",
+        rootStamp: data.rootStamp ?? "",
+        rootDate: toTimestampOrNull(data.rootDate),
+        rootEPS: data.rootEPS ?? "",
+        fillingCR: data.fillingCR ?? "",
+        fillingStamp: data.fillingStamp ?? "",
+        fillingDate: toTimestampOrNull(data.fillingDate),
+        fillingEPS: data.fillingEPS ?? "",
+        finishingCR: data.finishingCR ?? "",
+        finishingStamp: data.finishingStamp ?? "",
+        finishingDate: toTimestampOrNull(data.finishingDate),
+        finishingEPS: data.finishingEPS ?? "",
+        va: { status: data.vaStatus || 'Pendente', date: toTimestampOrNull(data.vaDate) },
+        evs: { status: data.evsStatus || 'Pendente', date: toTimestampOrNull(data.evsDate) },
+        lp: { status: data.lpStatus || 'Pendente', date: toTimestampOrNull(data.lpDate) },
+        rx: { status: data.rxStatus || 'Pendente', date: toTimestampOrNull(data.rxDate) },
+        us: { status: data.usStatus || 'Pendente', date: toTimestampOrNull(data.usDate) },
+        status: data.status || 'PENDENTE',
+        observations: data.observations ?? "",
     };
     
     try {
@@ -295,20 +295,91 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
           <CardHeader>
             <CardTitle>Informações Básicas</CardTitle>
           </CardHeader>
-          <CardContent>
-             <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Junta Nº</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ex: JUNTA-001" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <CardContent className="space-y-6">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Junta Nº</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Ex: JUNTA-001" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Separator />
+            <div>
+              <h3 className="mb-4 text-base font-medium">Inspeção Visual de Ajuste (VA)</h3>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="vaStatus"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Status</FormLabel>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-grow">
+                          <Select onValueChange={field.onChange} value={field.value ?? ''}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Selecione um status" /></SelectTrigger></FormControl>
+                            <SelectContent>{NDT_STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                          </Select>
+                        </div>
+                        <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => {
+                          const value = field.value;
+                          if (typeof value === 'string' && value.trim()) {
+                            setClipboard(value);
+                            toast({ title: 'Copiado!', description: `Status "${value}" pronto para colar.` });
+                          } else {
+                            toast({ variant: 'destructive', title: 'Campo Vazio', description: 'Não há nada para copiar.' });
+                          }
+                        }}><Copy className="h-4 w-4" /></Button>
+                        <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0"
+                          disabled={clipboard === null || typeof clipboard !== 'string' || !NDT_STATUSES.includes(clipboard as NDTStatus)}
+                          onClick={() => {
+                            if (typeof clipboard === 'string') {
+                              form.setValue(field.name, clipboard, { shouldValidate: true });
+                            }
+                          }}><ClipboardPaste className="h-4 w-4" /></Button>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="vaDate"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                      <FormLabel>Data</FormLabel>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-grow">
+                          <DatePickerField field={field} />
+                        </div>
+                        <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => {
+                          const value = field.value;
+                          if (value instanceof Date) {
+                            setClipboard(value);
+                            toast({ title: 'Copiado!', description: `Data "${format(value, "dd/MM/yyyy")}" pronta para colar.` });
+                          } else {
+                            toast({ variant: 'destructive', title: 'Campo Vazio', description: 'Não há nada para copiar.' });
+                          }
+                        }}><Copy className="h-4 w-4" /></Button>
+                        <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0"
+                          disabled={clipboard === null || !(clipboard instanceof Date)}
+                          onClick={() => {
+                            if (clipboard instanceof Date) {
+                              form.setValue(field.name, clipboard, { shouldValidate: true });
+                            }
+                          }}><ClipboardPaste className="h-4 w-4" /></Button>
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
         
@@ -345,7 +416,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
         <Card>
           <CardHeader><CardTitle>Ensaios Não-Destrutivos (END)</CardTitle></CardHeader>
           <CardContent className="space-y-6">
-            {(['va', 'evs', 'lp', 'rx', 'us'] as const).map((ndt, index) => {
+            {(['evs', 'lp', 'rx', 'us'] as const).map((ndt, index) => {
               const labels: Record<string, string> = { va: 'Visual de Ajuste', evs: 'Ensaio Visual de Solda', lp: 'Líquidos Penetrantes', rx: 'Raio-X', us: 'Ultrassom' };
               return (
                 <div key={ndt}>
@@ -416,7 +487,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                         )}
                       />
                   </div>
-                  {index < 4 && <Separator className="mt-6" />}
+                  {index < 3 && <Separator className="mt-6" />}
                 </div>
               );
             })}
