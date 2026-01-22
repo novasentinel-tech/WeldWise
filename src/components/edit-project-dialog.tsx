@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Edit } from 'lucide-react';
 import { useProjectStore } from '@/store/project.store';
@@ -67,17 +67,26 @@ export function EditProjectDialog({ project }: EditProjectDialogProps) {
       return;
     }
 
-    const projectDocRef = doc(firestore, 'projects', project.id);
-    setDocumentNonBlocking(projectDocRef, { name: data.name }, { merge: true });
+    try {
+        const projectDocRef = doc(firestore, 'projects', project.id);
+        await setDoc(projectDocRef, { name: data.name }, { merge: true });
 
-    toast({
-      title: 'Projeto Atualizado!',
-      description: `O nome do projeto foi alterado para "${data.name}".`,
-    });
-    
-    invalidateProjects();
+        toast({
+          title: 'Projeto Atualizado!',
+          description: `O nome do projeto foi alterado para "${data.name}".`,
+        });
+        
+        invalidateProjects();
 
-    setIsOpen(false);
+        setIsOpen(false);
+    } catch (error) {
+        console.error("Failed to update project:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Salvar',
+            description: 'Não foi possível salvar as alterações. Tente novamente.',
+        });
+    }
   };
 
   const handleOpenChange = (open: boolean) => {

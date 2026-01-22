@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useProjectStore } from '@/store/project.store';
@@ -49,7 +49,7 @@ export function AddProjectDialog({ children }: { children: React.ReactNode }) {
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -59,18 +59,27 @@ export function AddProjectDialog({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const projectsCol = collection(firestore, 'projects');
-    addDocumentNonBlocking(projectsCol, { name: data.name });
+    try {
+        const projectsCol = collection(firestore, 'projects');
+        await addDoc(projectsCol, { name: data.name });
 
-    toast({
-      title: 'Projeto Adicionado!',
-      description: `O projeto "${data.name}" foi criado com sucesso.`,
-    });
-    
-    invalidateProjects();
+        toast({
+          title: 'Projeto Adicionado!',
+          description: `O projeto "${data.name}" foi criado com sucesso.`,
+        });
+        
+        invalidateProjects();
 
-    setIsOpen(false);
-    form.reset();
+        setIsOpen(false);
+        form.reset();
+    } catch(error) {
+        console.error("Failed to add project:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Adicionar',
+            description: 'Não foi possível adicionar o projeto. Tente novamente.',
+        });
+    }
   };
 
   const handleOpenChange = (open: boolean) => {

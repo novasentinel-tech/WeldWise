@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Edit } from 'lucide-react';
 import { usePartStore } from '@/store/part.store';
@@ -67,17 +67,26 @@ export function EditPartDialog({ part }: EditPartDialogProps) {
       return;
     }
 
-    const partDocRef = doc(firestore, 'projects', part.projectId, 'equipments', part.equipmentId, 'parts', part.id);
-    setDocumentNonBlocking(partDocRef, { name: data.name }, { merge: true });
+    try {
+        const partDocRef = doc(firestore, 'projects', part.projectId, 'equipments', part.equipmentId, 'parts', part.id);
+        await setDoc(partDocRef, { name: data.name }, { merge: true });
 
-    toast({
-      title: 'Peça Atualizada!',
-      description: `O nome da peça foi alterado para "${data.name}".`,
-    });
-    
-    invalidateEquipment(part.equipmentId);
+        toast({
+          title: 'Peça Atualizada!',
+          description: `O nome da peça foi alterado para "${data.name}".`,
+        });
+        
+        invalidateEquipment(part.equipmentId);
 
-    setIsOpen(false);
+        setIsOpen(false);
+    } catch (error) {
+        console.error("Failed to update part:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Salvar',
+            description: 'Não foi possível salvar as alterações. Tente novamente.',
+        });
+    }
   };
 
   const handleOpenChange = (open: boolean) => {

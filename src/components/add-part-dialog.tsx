@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { usePartStore } from '@/store/part.store';
@@ -54,7 +54,7 @@ export function AddPartDialog({ children, projectId, equipmentId }: AddPartDialo
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -64,22 +64,31 @@ export function AddPartDialog({ children, projectId, equipmentId }: AddPartDialo
       return;
     }
 
-    const partsCol = collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts');
-    addDocumentNonBlocking(partsCol, { 
-      name: data.name, 
-      projectId,
-      equipmentId 
-    });
+    try {
+        const partsCol = collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts');
+        await addDoc(partsCol, { 
+          name: data.name, 
+          projectId,
+          equipmentId 
+        });
 
-    toast({
-      title: 'Peça Adicionada!',
-      description: `A peça "${data.name}" foi criada com sucesso.`,
-    });
+        toast({
+          title: 'Peça Adicionada!',
+          description: `A peça "${data.name}" foi criada com sucesso.`,
+        });
 
-    invalidateEquipment(equipmentId);
+        invalidateEquipment(equipmentId);
 
-    setIsOpen(false);
-    form.reset();
+        setIsOpen(false);
+        form.reset();
+    } catch (error) {
+        console.error("Failed to add part:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Adicionar',
+            description: 'Não foi possível adicionar a peça. Tente novamente.',
+        });
+    }
   };
 
   const handleOpenChange = (open: boolean) => {

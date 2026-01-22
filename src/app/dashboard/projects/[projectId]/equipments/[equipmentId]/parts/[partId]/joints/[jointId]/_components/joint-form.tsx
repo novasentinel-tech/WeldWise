@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type Control, type UseFormSetValue } from 'react-hook-form';
 import * as z from 'zod';
 import { format } from 'date-fns';
-import { CalendarIcon, Copy, ClipboardPaste } from 'lucide-react';
+import { CalendarIcon, Copy, ClipboardPaste, Loader2 } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -31,8 +31,8 @@ import type { Joint, NDTStatus, JointStatus } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { doc, Timestamp } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { doc, Timestamp, setDoc } from 'firebase/firestore';
 import React, { useState } from 'react';
 
 const NDT_STATUSES: NDTStatus[] = ['Aprovado', 'Reprovado', 'Pendente'];
@@ -185,7 +185,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
   const { toast } = useToast();
   const router = useRouter();
   const firestore = useFirestore();
-
+  const [isSaving, setIsSaving] = useState(false);
   const [clipboard, setClipboard] = useState<string | Date | null>(null);
 
   const parseDate = (date: Timestamp | null | undefined): Date | undefined => {
@@ -225,12 +225,12 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
     },
   });
 
-  function onSubmit(data: JointFormValues) {
+  async function onSubmit(data: JointFormValues) {
     if (!firestore) {
         toast({ variant: "destructive", title: "Erro de conexão", description: "Não foi possível conectar ao banco de dados."});
         return;
     }
-    const jointDocRef = doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints', joint.id);
+    setIsSaving(true);
 
     const toTimestampOrNull = (date: Date | undefined | null): Timestamp | null => {
         return date ? Timestamp.fromDate(date) : null;
@@ -260,13 +260,25 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
       observations: data.observations ?? "",
     };
     
-    setDocumentNonBlocking(jointDocRef, firestoreData, { merge: true });
+    try {
+        const jointDocRef = doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints', joint.id);
+        await setDoc(jointDocRef, firestoreData, { merge: true });
 
-    toast({
-      title: 'Salvo com sucesso!',
-      description: 'As informações da junta foram atualizadas no Firestore.',
-    });
-    router.back();
+        toast({
+          title: 'Salvo com sucesso!',
+          description: 'As informações da junta foram atualizadas.',
+        });
+        router.back();
+    } catch (error) {
+        console.error("Failed to save joint:", error);
+        toast({
+            variant: "destructive",
+            title: "Erro ao Salvar",
+            description: "Não foi possível salvar as alterações. Tente novamente.",
+        });
+    } finally {
+        setIsSaving(false);
+    }
   }
 
   return (
@@ -435,7 +447,10 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
             </CardContent>
             <CardFooter className="flex justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
-                <Button type="submit">Salvar Alterações</Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Salvar Alterações
+                </Button>
             </CardFooter>
         </Card>
       </form>

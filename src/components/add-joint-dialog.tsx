@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { collection, doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { collection, doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useJointStore } from '@/store/joint.store';
@@ -56,7 +56,7 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -66,8 +66,7 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
       return;
     }
 
-    const jointsCol = collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints');
-    const newJointRef = doc(jointsCol);
+    const newJointRef = doc(collection(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints'));
     
     const newJoint: Joint = {
       id: newJointRef.id,
@@ -96,16 +95,30 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
       observations: '',
     };
     
-    addJointToStore(partId, newJoint);
-    setDocumentNonBlocking(newJointRef, newJoint, {});
+    try {
+        // Optimistically update the UI
+        addJointToStore(partId, newJoint);
+        
+        // Await the database operation
+        await setDoc(newJointRef, newJoint);
 
-    toast({
-      title: 'Junta Adicionada!',
-      description: `A junta "${data.name}" foi criada com sucesso.`,
-    });
+        toast({
+          title: 'Junta Adicionada!',
+          description: `A junta "${data.name}" foi criada com sucesso.`,
+        });
 
-    setIsOpen(false);
-    form.reset();
+        setIsOpen(false);
+        form.reset();
+    } catch (error) {
+        console.error("Failed to add joint:", error);
+        // Revert optimistic update on failure
+        useJointStore.getState().removeJoint(partId, newJoint.id);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Adicionar',
+            description: 'Não foi possível adicionar a junta. Tente novamente.',
+        });
+    }
   };
 
   const handleOpenChange = (open: boolean) => {

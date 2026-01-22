@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { useEquipmentStore } from '@/store/equipment.store';
@@ -53,7 +53,7 @@ export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogPr
     },
   });
 
-  const onSubmit = (data: FormValues) => {
+  const onSubmit = async (data: FormValues) => {
     if (!firestore) {
       toast({
         variant: 'destructive',
@@ -63,18 +63,27 @@ export function AddEquipmentDialog({ children, projectId }: AddEquipmentDialogPr
       return;
     }
 
-    const equipmentsCol = collection(firestore, 'projects', projectId, 'equipments');
-    addDocumentNonBlocking(equipmentsCol, { name: data.name, projectId });
+    try {
+        const equipmentsCol = collection(firestore, 'projects', projectId, 'equipments');
+        await addDoc(equipmentsCol, { name: data.name, projectId });
 
-    toast({
-      title: 'Equipamento Adicionado!',
-      description: `O equipamento "${data.name}" foi criado com sucesso.`,
-    });
-    
-    invalidateProject(projectId);
+        toast({
+          title: 'Equipamento Adicionado!',
+          description: `O equipamento "${data.name}" foi criado com sucesso.`,
+        });
+        
+        invalidateProject(projectId);
 
-    setIsOpen(false);
-    form.reset();
+        setIsOpen(false);
+        form.reset();
+    } catch (error) {
+        console.error("Failed to add equipment:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Adicionar',
+            description: 'Não foi possível adicionar o equipamento. Tente novamente.',
+        });
+    }
   };
 
   const handleOpenChange = (open: boolean) => {

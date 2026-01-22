@@ -23,8 +23,8 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useFirestore, setDocumentNonBlocking } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { doc, setDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Edit } from 'lucide-react';
 import { useEquipmentStore } from '@/store/equipment.store';
@@ -67,17 +67,26 @@ export function EditEquipmentDialog({ equipment }: EditEquipmentDialogProps) {
       return;
     }
 
-    const equipmentDocRef = doc(firestore, 'projects', equipment.projectId, 'equipments', equipment.id);
-    setDocumentNonBlocking(equipmentDocRef, { name: data.name }, { merge: true });
+    try {
+        const equipmentDocRef = doc(firestore, 'projects', equipment.projectId, 'equipments', equipment.id);
+        await setDoc(equipmentDocRef, { name: data.name }, { merge: true });
 
-    toast({
-      title: 'Equipamento Atualizado!',
-      description: `O nome do equipamento foi alterado para "${data.name}".`,
-    });
-    
-    invalidateProject(equipment.projectId);
+        toast({
+          title: 'Equipamento Atualizado!',
+          description: `O nome do equipamento foi alterado para "${data.name}".`,
+        });
+        
+        invalidateProject(equipment.projectId);
 
-    setIsOpen(false);
+        setIsOpen(false);
+    } catch (error) {
+        console.error("Failed to update equipment:", error);
+        toast({
+            variant: 'destructive',
+            title: 'Erro ao Salvar',
+            description: 'Não foi possível salvar as alterações. Tente novamente.',
+        });
+    }
   };
 
   const handleOpenChange = (open: boolean) => {
