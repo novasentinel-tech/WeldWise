@@ -34,6 +34,7 @@ import { useRouter } from 'next/navigation';
 import { useFirestore } from '@/firebase';
 import { doc, Timestamp, setDoc } from 'firebase/firestore';
 import React, { useState } from 'react';
+import { useJointStore } from '@/store/joint.store';
 
 const NDT_STATUSES: NDTStatus[] = ['Aprovado', 'Reprovado', 'Pendente'];
 const JOINT_STATUSES: JointStatus[] = ['APROVADO', 'REJEITADO', 'PENDENTE', 'REPARADO'];
@@ -187,6 +188,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
   const firestore = useFirestore();
   const [isSaving, setIsSaving] = useState(false);
   const [clipboard, setClipboard] = useState<string | Date | null>(null);
+  const invalidatePart = useJointStore(s => s.invalidatePart);
 
   const parseDate = (date: Timestamp | null | undefined): Date | undefined => {
     if (!date) return undefined;
@@ -236,8 +238,10 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
         return date ? Timestamp.fromDate(date) : null;
     }
 
-    const firestoreData = {
-      ...joint, 
+    const firestoreData: Omit<Joint, 'id'> = {
+      projectId: joint.projectId,
+      equipmentId: joint.equipmentId,
+      partId: joint.partId,
       name: data.name,
       rootCR: data.rootCR ?? "",
       rootStamp: data.rootStamp ?? "",
@@ -251,23 +255,26 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
       finishingStamp: data.finishingStamp ?? "",
       finishingDate: toTimestampOrNull(data.finishingDate),
       finishingEPS: data.finishingEPS ?? "",
-      va: { status: data.vaStatus, date: toTimestampOrNull(data.vaDate) },
-      evs: { status: data.evsStatus, date: toTimestampOrNull(data.evsDate) },
-      lp: { status: data.lpStatus, date: toTimestampOrNull(data.lpDate) },
-      rx: { status: data.rxStatus, date: toTimestampOrNull(data.rxDate) },
-      us: { status: data.usStatus, date: toTimestampOrNull(data.usDate) },
-      status: data.status,
+      va: { status: data.vaStatus || 'Pendente', date: toTimestampOrNull(data.vaDate) },
+      evs: { status: data.evsStatus || 'Pendente', date: toTimestampOrNull(data.evsDate) },
+      lp: { status: data.lpStatus || 'Pendente', date: toTimestampOrNull(data.lpDate) },
+      rx: { status: data.rxStatus || 'Pendente', date: toTimestampOrNull(data.rxDate) },
+      us: { status: data.usStatus || 'Pendente', date: toTimestampOrNull(data.usDate) },
+      status: data.status || 'PENDENTE',
       observations: data.observations ?? "",
     };
     
     try {
         const jointDocRef = doc(firestore, 'projects', projectId, 'equipments', equipmentId, 'parts', partId, 'joints', joint.id);
-        await setDoc(jointDocRef, firestoreData, { merge: true });
+        await setDoc(jointDocRef, firestoreData);
 
         toast({
           title: 'Salvo com sucesso!',
           description: 'As informações da junta foram atualizadas.',
         });
+        
+        invalidatePart(partId);
+        
         router.back();
     } catch (error) {
         console.error("Failed to save joint:", error);
