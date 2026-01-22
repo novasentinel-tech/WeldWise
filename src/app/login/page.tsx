@@ -4,8 +4,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import Autoplay from 'embla-carousel-autoplay';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +24,8 @@ import { Icons } from '@/components/icons';
 import { useAuthStore } from '@/store/auth.store';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, Loader2 } from 'lucide-react';
+import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
+import imageData from '@/app/lib/placeholder-images.json';
 
 const formSchema = z.object({
   email: z.string().email({
@@ -66,67 +70,102 @@ export default function LoginPage() {
     }
   }
 
+  const plugin = useRef(
+    Autoplay({ delay: 5000, stopOnInteraction: true })
+  )
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4">
-            <Icons.logo />
-          </div>
-          <CardTitle className="text-2xl">Sistema de Registro de Juntas de Solda</CardTitle>
-          <CardDescription>Faça login com seu e-mail e senha para acessar o painel</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>E-mail</FormLabel>
-                    <FormControl>
-                      <Input placeholder="ex: seu.email@company.com" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Senha</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="********" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              {error && (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Erro de Login</AlertTitle>
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-              <div className="flex items-center justify-between pt-2">
-                 <Link href="/register">
-                  <Button type="button" variant="outline">
-                    Criar Conta
-                  </Button>
-                </Link>
-                <Button type="submit" disabled={loading}>
-                  {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {loading ? 'Entrando...' : 'Login'}
-                </Button>
+    <>
+      <Carousel
+        plugins={[plugin.current]}
+        className="fixed inset-0 -z-10 h-full w-full"
+        onMouseEnter={plugin.current.stop}
+        onMouseLeave={plugin.current.reset}
+      >
+        <CarouselContent>
+          {imageData.map((image) => (
+            <CarouselItem key={image.id}>
+              <div className="relative h-screen w-screen">
+                <Image
+                  src={image.src}
+                  alt={image.alt}
+                  fill
+                  className="object-cover"
+                  data-ai-hint={image.hint}
+                />
               </div>
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-    </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+      </Carousel>
+      <div className="fixed inset-0 -z-10 bg-black/60" />
+
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <Card className="w-full max-w-md border-border/50 bg-card/80 backdrop-blur-sm">
+          <CardHeader className="text-center">
+            <div className="mx-auto mb-4">
+              <Icons.logo />
+            </div>
+            <CardTitle className="text-2xl">Sistema de Registro de Juntas de Solda</CardTitle>
+            <CardDescription>Faça login com seu e-mail e senha para acessar o painel</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>E-mail</FormLabel>
+                      <FormControl>
+                        <Input placeholder="ex: seu.email@company.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                        <div className="flex items-center justify-between">
+                            <FormLabel>Senha</FormLabel>
+                            <Button variant="link" type="button" className="h-auto p-0 text-xs text-muted-foreground hover:text-primary" disabled>
+                                Esqueci minha senha
+                            </Button>
+                        </div>
+                      <FormControl>
+                        <Input type="password" placeholder="********" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                {error && (
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertTitle>Erro de Login</AlertTitle>
+                    <AlertDescription>{error}</AlertDescription>
+                  </Alert>
+                )}
+                <div className="flex items-center justify-between pt-2">
+                   <Link href="/register">
+                    <Button type="button" variant="outline">
+                      Criar Conta
+                    </Button>
+                  </Link>
+                  <Button type="submit" disabled={loading}>
+                    {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {loading ? 'Entrando...' : 'Login'}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </CardContent>
+        </Card>
+      </div>
+    </>
   );
 }

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "welder-1",
+    "src": "https://picsum.photos/seed/weld1/1920/1080",
+    "alt": "A skilled welder meticulously working on a large industrial pipe.",
+    "hint": "welder industrial"
+  },
+  {
+    "id": "oil-rig-1",
+    "src": "https://picsum.photos/seed/oilrig1/1920/1080",
+    "alt": "An offshore oil rig at sunset, with its complex structure of steel.",
+    "hint": "oil rig"
+  },
+  {
+    "id": "welding-sparks-1",
+    "src": "https://picsum.photos/seed/sparks1/1920/1080",
+    "alt": "Close-up of a welding torch creating a bright shower of sparks.",
+    "hint": "welding sparks"
+  },
+  {
+    "id": "pipeline-1",
+    "src": "https://picsum.photos/seed/pipe1/1920/1080",
+    "alt": "A vast network of industrial pipelines under a dramatic sky.",
+    "hint": "industrial pipeline"
+  }
+]
