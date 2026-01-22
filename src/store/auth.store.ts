@@ -67,7 +67,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   login: async (email, password) => {
     set({ loading: true });
     const usersRef = collection(firestore, "users");
-    const q = query(usersRef, where("email", "==", email));
+    const q = query(usersRef, where("email", "==", email.toLowerCase()));
     
     try {
         const querySnapshot = await getDocs(q);
@@ -95,7 +95,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signUp: async (fullName, email, password, role) => {
     set({ loading: true });
     const usersRef = collection(firestore, "users");
-    const q = query(usersRef, where("email", "==", email));
+    const q = query(usersRef, where("email", "==", email.toLowerCase()));
     const querySnapshot = await getDocs(q);
 
     if (!querySnapshot.empty) {
@@ -104,15 +104,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     
     try {
+        const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
+        const finalRole = ADMIN_EMAILS.includes(email.toLowerCase()) ? 'Admin' : role;
+
         const docRef = doc(collection(firestore, "users"));
         const newUserProfile: UserProfile = {
             id: docRef.id,
             fullName,
-            email,
+            email: email.toLowerCase(),
             password,
             username: email.split('@')[0],
             department: 'Controle de Qualidade',
-            role: role,
+            role: finalRole,
             lastLogin: Timestamp.now(),
         };
         await setDoc(docRef, newUserProfile);
