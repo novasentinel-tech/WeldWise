@@ -66,11 +66,37 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   login: async (email, password) => {
     set({ loading: true });
+    const cleanEmail = email.trim().toLowerCase();
     const usersRef = collection(firestore, "users");
-    const q = query(usersRef, where("email", "==", email.trim().toLowerCase()));
+    const q = query(usersRef, where("email", "==", cleanEmail));
     
     try {
         const querySnapshot = await getDocs(q);
+        
+        // Admin user seeding logic
+        const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
+        const isAdminEmail = ADMIN_EMAILS.includes(cleanEmail);
+
+        if (querySnapshot.empty && isAdminEmail) {
+            // User does not exist, but it's an admin email. Let's create it.
+            const docRef = doc(usersRef);
+            const adminUserProfile: UserProfile = {
+                id: docRef.id,
+                fullName: cleanEmail.split('@')[0], // Default name
+                email: cleanEmail,
+                password, // Use provided password
+                username: cleanEmail.split('@')[0],
+                department: 'Controle de Qualidade',
+                role: 'Admin',
+                lastLogin: Timestamp.now(),
+            };
+            await setDoc(docRef, adminUserProfile);
+            
+            set({ user: adminUserProfile });
+            localStorage.setItem('userId', adminUserProfile.id);
+            return { success: true };
+        }
+
         if (querySnapshot.empty) {
             return { success: false, error: 'Usuário não encontrado.' };
         }
@@ -82,10 +108,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             return { success: false, error: 'Senha incorreta.' };
         }
         
+        // Ensure role is Admin if it's an admin email, correcting any past errors
+        if (isAdminEmail && userData.role !== 'Admin') {
+            userData.role = 'Admin';
+            const userDocRef = doc(firestore, 'users', userData.id);
+            await setDoc(userDocRef, { role: 'Admin' }, { merge: true });
+        }
+        
         set({ user: userData });
         localStorage.setItem('userId', userData.id);
         return { success: true };
     } catch (error) {
+        console.error("Login error:", error);
         return { success: false, error: 'Ocorreu um erro ao tentar fazer login.' };
     } finally {
         set({ loading: false });
@@ -105,6 +139,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     
     try {
+        // This check remains as a fallback, but the login flow is now the primary seeder
         const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
         const finalRole = ADMIN_EMAILS.includes(cleanEmail) ? 'Admin' : role;
 
