@@ -27,7 +27,7 @@ import { fetchJoints } from '@/domains/joints/joint.service';
 
 
 function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: string, equipmentId: string }) {
-  const joints = useJointStore(s => s.jointsByPart[part.id]);
+  const joints = useJointStore(s => s.jointsByPart[part.id] || []);
   const setJoints = useJointStore(s => s.setJoints);
   const isLoaded = useJointStore(s => s.jointsByPart[part.id] !== undefined);
   
@@ -41,13 +41,10 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
     }
   }, [isLoaded, projectId, equipmentId, part.id, setJoints]);
 
-  const stats = {
-      jointsCount: areJointsLoading ? <Skeleton className="h-4 w-10 inline-block"/> : joints.length,
-      APROVADO: areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : joints.filter(j => j.status === 'APROVADO').length,
-      PENDENTE: areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : joints.filter(j => j.status === 'PENDENTE').length,
-      REPARADO: areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : joints.filter(j => j.status === 'REPARADO').length,
-      REJEITADO: areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : joints.filter(j => j.status === 'REJEITADO').length,
-  };
+  const approvedCount = joints.filter(j => j.status === 'APROVADO').length;
+  const pendingCount = joints.filter(j => j.status === 'PENDENTE').length;
+  const repairedCount = joints.filter(j => j.status === 'REPARADO').length;
+  const rejectedCount = joints.filter(j => j.status === 'REJEITADO').length;
 
   return (
       <Card>
@@ -57,7 +54,11 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
             <div>
               <h3 className="font-semibold">{part.name}</h3>
               <div className="text-sm text-muted-foreground">
-                {areJointsLoading ? <Skeleton className="h-4 w-20" /> : <span>{stats.jointsCount} juntas</span>}
+                {areJointsLoading ? (
+                    <Skeleton className="h-4 w-20" />
+                ) : (
+                    <span>{joints.length} juntas</span>
+                )}
               </div>
             </div>
           </div>
@@ -65,25 +66,29 @@ function PartCard({ part, projectId, equipmentId }: { part: Part, projectId: str
             <Badge variant={'secondary'} className="gap-2">
                 <CheckCircle className="h-3.5 w-3.5"/>
                 <div className="flex items-center gap-1">
-                  {stats.APROVADO} <span>Aprov.</span>
+                  {areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : approvedCount} 
+                  <span>Aprov.</span>
                 </div>
             </Badge>
               <Badge variant={'secondary'} className="gap-2">
                 <Clock className="h-3.5 w-3.5"/>
                  <div className="flex items-center gap-1">
-                  {stats.PENDENTE} <span>Pend.</span>
+                  {areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : pendingCount} 
+                  <span>Pend.</span>
                 </div>
             </Badge>
               <Badge variant={'secondary'} className="gap-2">
                 <Wrench className="h-3.5 w-3.5"/>
                  <div className="flex items-center gap-1">
-                  {stats.REPARADO} <span>Rep.</span>
+                  {areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : repairedCount} 
+                  <span>Rep.</span>
                 </div>
             </Badge>
             <Badge variant={'secondary'} className="gap-2">
                 <AlertTriangle className="h-3.5 w-3.5"/>
                  <div className="flex items-center gap-1">
-                  {stats.REJEITADO} <span>Rej.</span>
+                  {areJointsLoading ? <Skeleton className="h-4 w-5 inline-block" /> : rejectedCount} 
+                  <span>Rej.</span>
                 </div>
             </Badge>
           </div>

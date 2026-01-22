@@ -84,7 +84,7 @@ export default function JointDetailPage() {
             </p>
           </div>
         </div>
-        <div className="flex flex-shrink-0 items-center gap-2">
+        <div className="flex flex-shrink-0 flex-wrap items-center gap-2">
             <AiRecommendationDialog joint={joint}>
                 <Button variant="outline">
                     <Wand2 className="mr-2 h-4 w-4" />
