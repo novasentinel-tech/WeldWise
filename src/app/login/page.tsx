@@ -92,14 +92,15 @@ export default function LoginPage() {
                   fill
                   className="object-cover"
                   data-ai-hint={image.hint}
+                  priority={true}
                 />
+                <div className="absolute inset-0 bg-black/60" />
               </div>
             </CarouselItem>
           ))}
         </CarouselContent>
       </Carousel>
-      <div className="fixed inset-0 -z-10 bg-black/60" />
-
+      
       <div className="flex min-h-screen items-center justify-center p-4">
         <Card className="w-full max-w-md border-border/50 bg-card/80 backdrop-blur-sm">
           <CardHeader className="text-center">

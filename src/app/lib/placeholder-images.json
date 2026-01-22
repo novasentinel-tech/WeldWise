@@ -1,26 +1,26 @@
 [
   {
-    "id": "welder-mask",
-    "src": "https://images.unsplash.com/photo-1581092914433-1c3905f83359",
-    "alt": "A welder wearing a protective mask, with a bright light in the background.",
-    "hint": "welder mask"
+    "id": "welder-with-sparks",
+    "src": "https://images.unsplash.com/photo-1533088515434-d49e62e19614?q=80&w=2070&auto=format&fit=crop",
+    "alt": "A welder in a protective mask working on a metal structure, with bright sparks flying.",
+    "hint": "welder sparks"
   },
   {
-    "id": "welding-closeup",
-    "src": "https://images.unsplash.com/photo-1607503348239-b9c1b3f9e612",
-    "alt": "A close-up of a welding arc on a metal surface.",
-    "hint": "welding closeup"
+    "id": "welding-angle-shot",
+    "src": "https://images.unsplash.com/photo-1612394235472-835c661a5503?q=80&w=2070&auto=format&fit=crop",
+    "alt": "A welder seen from a low angle, surrounded by industrial equipment.",
+    "hint": "industrial welder"
   },
   {
-    "id": "industrial-setting",
-    "src": "https://images.unsplash.com/photo-1560002194-5264b1988147",
-    "alt": "A large industrial facility with pipes and structures.",
-    "hint": "industrial factory"
+    "id": "industrial-pipes",
+    "src": "https://images.unsplash.com/photo-1505798577917-a1b819c5d0f1?q=80&w=2070&auto=format&fit=crop",
+    "alt": "A complex network of industrial pipes and valves in a factory setting.",
+    "hint": "industrial pipes"
   },
   {
-    "id": "welding-sparks-new",
-    "src": "https://images.unsplash.com/photo-1619844200129-2245b63195b8",
-    "alt": "A shower of bright orange sparks from a welding operation in the dark.",
+    "id": "sparks-closeup",
+    "src": "https://images.unsplash.com/photo-1581094376280-54a8839b6f13?q=80&w=2070&auto=format&fit=crop",
+    "alt": "A close-up shot of bright welding sparks against a dark background.",
     "hint": "welding sparks"
   }
 ]
