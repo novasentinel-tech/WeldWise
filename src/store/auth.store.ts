@@ -23,8 +23,10 @@ interface AuthState {
   firebaseUser: FirebaseUser | null;
   loading: boolean;
   isInitialized: boolean;
+  error: string | null;
+  setError: (error: string | null) => void;
   initializeAuth: (router: any) => () => void;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => void;
   signUp: (fullName: string, email: string, password: string, role: 'Admin' | 'Inspetor') => Promise<{ success: boolean; error?: string }>;
   logout: (router: any) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
@@ -44,13 +46,24 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   firebaseUser: null,
   loading: true,
   isInitialized: false,
+  error: null,
+
+  setError: (error) => set({ error }),
 
   initializeAuth: (router) => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      set({ loading: true });
+      set({ loading: true, error: null });
       if (firebaseUser) {
         set({ firebaseUser });
-        const userProfile = await fetchUserProfile(firebaseUser.uid);
+        let userProfile = await fetchUserProfile(firebaseUser.uid);
+        
+        // Special check to upgrade to Admin if email matches
+        const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
+        if (userProfile && firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.trim().toLowerCase()) && userProfile.role !== 'Admin') {
+            userProfile.role = 'Admin';
+            await setDoc(doc(firestore, 'users', userProfile.id), { role: 'Admin' }, { merge: true });
+        }
+
         set({ user: userProfile });
         
         const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/' || router.pathname === '/forgot-password';
@@ -69,31 +82,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return unsubscribe;
   },
 
-  login: async (email, password) => {
-    set({ loading: true });
-    try {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        // Auth state change is handled by onAuthStateChanged, which will fetch the profile.
-        // We can check for the admin role update here as a special case.
-        const userProfile = await fetchUserProfile(userCredential.user.uid);
-        const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
-        const isAdminEmail = ADMIN_EMAILS.includes(email.trim().toLowerCase());
-        
-        if (userProfile && isAdminEmail && userProfile.role !== 'Admin') {
-            userProfile.role = 'Admin';
-            await setDoc(doc(firestore, 'users', userProfile.id), { role: 'Admin' }, { merge: true });
-            set({user: userProfile}); // update store immediately
-        }
-
-        return { success: true };
-    } catch (error: any) {
-        let message = 'Ocorreu um erro ao tentar fazer login.';
-        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-            message = 'Credenciais inválidas. Verifique o e-mail e a senha.';
-        }
-        set({ loading: false });
-        return { success: false, error: message };
-    }
+  login: (email, password) => {
+    set({ loading: true, error: null });
+    signInWithEmailAndPassword(auth, email, password)
+        .catch((error: any) => {
+            let message = 'Ocorreu um erro ao tentar fazer login.';
+            if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                message = 'Credenciais inválidas. Verifique o e-mail e a senha.';
+            }
+            set({ loading: false, error: message });
+        });
   },
 
   signUp: async (fullName, email, password, role) => {

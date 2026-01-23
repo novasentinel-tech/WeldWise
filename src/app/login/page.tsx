@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import Autoplay from 'embla-carousel-autoplay';
@@ -41,8 +41,9 @@ export default function LoginPage() {
   const loading = useAuthStore(s => s.loading);
   const user = useAuthStore(s => s.user);
   const isInitialized = useAuthStore(s => s.isInitialized);
+  const error = useAuthStore(s => s.error);
+  const setError = useAuthStore(s => s.setError);
 
-  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -54,6 +55,13 @@ export default function LoginPage() {
   });
   
   useEffect(() => {
+    // When component mounts, clear any previous error from the store.
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+
+  useEffect(() => {
     // Redirect if user is already logged in and auth state is initialized
     if (user && isInitialized) {
       router.replace('/dashboard');
@@ -61,14 +69,10 @@ export default function LoginPage() {
   }, [user, isInitialized, router]);
 
 
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    setError(null);
-    const result = await login(values.email, values.password);
-    if (!result.success) {
-      setError(result.error || 'Credenciais inválidas. Verifique o e-mail e a senha.');
-      form.reset({ email: values.email, password: '' });
-    }
-    // No longer need to manually push route, onAuthStateChanged will handle it.
+  function onSubmit(values: z.infer<typeof formSchema>) {
+    login(values.email, values.password);
+    // The UI will now update based on the global `loading` and `error` states
+    // from the auth store, without waiting for the login promise to resolve.
   }
 
   const plugin = useRef(
@@ -120,7 +124,7 @@ export default function LoginPage() {
                     <FormItem>
                       <FormLabel>E-mail</FormLabel>
                       <FormControl>
-                        <Input placeholder="ex: seu.email@company.com" {...field} />
+                        <Input placeholder="ex: seu.email@company.com" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -140,7 +144,7 @@ export default function LoginPage() {
                             </Button>
                         </div>
                       <FormControl>
-                        <Input type="password" placeholder="********" {...field} />
+                        <Input type="password" placeholder="********" {...field} disabled={loading} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -155,7 +159,7 @@ export default function LoginPage() {
                 )}
                 <div className="flex items-center justify-between pt-2">
                    <Link href="/register">
-                    <Button type="button" variant="outline">
+                    <Button type="button" variant="outline" disabled={loading}>
                       Criar Conta
                     </Button>
                   </Link>
