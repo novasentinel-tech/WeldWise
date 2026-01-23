@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
@@ -41,11 +41,8 @@ const formSchema = z.object({
 
 export default function RegisterPage() {
   const signUp = useAuthStore(s => s.signUp);
-  const loading = useAuthStore(s => s.loading);
-  const user = useAuthStore(s => s.user);
-  const isInitialized = useAuthStore(s => s.isInitialized);
-
-  const [error, setError] = useState<string | null>(null);
+  const error = useAuthStore(s => s.error);
+  const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -58,19 +55,11 @@ export default function RegisterPage() {
     },
   });
 
-  useEffect(() => {
-    if (user && isInitialized) {
-      router.replace('/dashboard');
-    }
-  }, [user, isInitialized, router]);
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setError(null);
-    const result = await signUp(values.fullName, values.email, values.password, values.role);
-    if (!result.success) {
-      setError(result.error || 'Ocorreu um erro desconhecido durante o registro.');
-    }
-    // No longer need to manually push route, onAuthStateChanged will handle it.
+    setLoading(true);
+    await signUp(values.fullName, values.email, values.password, values.role);
+    setLoading(false);
+    // AuthInitializer will handle the redirect on successful sign-up
   }
 
   return (

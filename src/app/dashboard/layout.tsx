@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,22 +30,24 @@ import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose,
 import { Skeleton } from '@/components/ui/skeleton';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
   const user = useAuthStore(s => s.user);
-  const loading = useAuthStore(s => s.loading);
+  const isInitialized = useAuthStore(s => s.isInitialized);
   const logout = useAuthStore(s => s.logout);
   const pathname = usePathname();
   const { toggleSidebar, state: sidebarState } = useSidebar();
 
-  useEffect(() => {
-    // Auth logic is now handled by AuthInitializer, this is a fallback
-    if (!loading && !user) {
-      router.replace('/login');
-    }
-  }, [user, loading, router]);
+  const handleLogout = async () => {
+    await logout();
+    // AuthInitializer will handle the redirect
+  }
 
-
-  if (loading || !user) {
+  const getInitials = (name?: string) => {
+    if (!name) return '';
+    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  }
+  
+  // Show a full-screen loader until auth state is resolved
+  if (!isInitialized || !user) {
     return (
       <div className="flex h-screen w-screen items-center justify-center">
         <div className="flex flex-col items-center gap-4">
@@ -55,15 +56,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     );
-  }
-  
-  const handleLogout = () => {
-    logout(router);
-  }
-
-  const getInitials = (name?: string) => {
-    if (!name) return '';
-    return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   }
 
   return (

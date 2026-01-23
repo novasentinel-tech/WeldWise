@@ -9,7 +9,6 @@ import {
   createUserWithEmailAndPassword, 
   signOut,
   sendPasswordResetEmail,
-  type User as FirebaseUser
 } from 'firebase/auth';
 import { initializeFirebase } from '@/firebase/init';
 import { useProjectStore } from './project.store';
@@ -20,112 +19,90 @@ import { useUserStore } from './user.store';
 
 const { firestore, auth } = initializeFirebase();
 
+// Centralized function to fetch user profile
+const fetchUserProfile = async (uid: string): Promise<UserProfile | null> => {
+  try {
+    const userDocRef = doc(firestore, 'users', uid);
+    const userDoc = await getDoc(userDocRef);
+    if (userDoc.exists()) {
+      return { id: userDoc.id, ...userDoc.data() } as UserProfile;
+    }
+    return null;
+  } catch (error) {
+    console.error("Error fetching user profile:", error);
+    return null;
+  }
+};
+
+const clearAllStores = () => {
+    useProjectStore.getState().clear();
+    useEquipmentStore.getState().clear();
+    usePartStore.getState().clear();
+    useJointStore.getState().clear();
+    useUserStore.getState().clear();
+}
+
 interface AuthState {
   user: UserProfile | null;
-  firebaseUser: FirebaseUser | null;
-  loading: boolean;
   isInitialized: boolean;
   error: string | null;
   setError: (error: string | null) => void;
-  initializeAuth: (router: any) => () => void;
-  login: (email: string, password: string) => Promise<void>;
+  initializeAuth: () => () => void;
+  login: (email: string, password: string) => Promise<{ success: boolean, error?: string }>;
   signUp: (fullName: string, email: string, password: string, role: 'Admin' | 'Inspetor') => Promise<{ success: boolean; error?: string }>;
-  logout: (router: any) => Promise<void>;
+  logout: () => Promise<void>;
   sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
 }
 
-const fetchUserProfile = async (uid: string): Promise<UserProfile | null> => {
-  const userDocRef = doc(firestore, 'users', uid);
-  const userDoc = await getDoc(userDocRef);
-  if (userDoc.exists()) {
-    return userDoc.data() as UserProfile;
-  }
-  return null;
-}
-
-export const useAuthStore = create<AuthState>((set, get) => ({
+export const useAuthStore = create<AuthState>((set) => ({
   user: null,
-  firebaseUser: null,
-  loading: true,
   isInitialized: false,
   error: null,
-
   setError: (error) => set({ error }),
 
-  initializeAuth: (router) => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      // Only set loading on initial app load, not on every auth change
-      if (!get().isInitialized) {
-        set({ loading: true });
-      }
-
+  initializeAuth: () => {
+    return onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         const userProfile = await fetchUserProfile(firebaseUser.uid);
-        
         if (userProfile) {
-            // Special check to upgrade to Admin if email matches
-            const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
-            if (firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.trim().toLowerCase()) && userProfile.role !== 'Admin') {
-                userProfile.role = 'Admin';
-                await setDoc(doc(firestore, 'users', userProfile.id), { role: 'Admin' }, { merge: true });
-            }
-
-            set({ user: userProfile, firebaseUser, isInitialized: true, loading: false, error: null });
-
-            const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/' || router.pathname === '/forgot-password';
-            if (isPublicPage) {
-                router.replace('/dashboard');
-            }
+          // Logic to check for and upgrade to admin role
+          const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
+          if (firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.trim().toLowerCase()) && userProfile.role !== 'Admin') {
+              userProfile.role = 'Admin';
+              await setDoc(doc(firestore, 'users', userProfile.id), { role: 'Admin' }, { merge: true });
+          }
+          set({ user: userProfile, isInitialized: true, error: null });
         } else {
-            // User authenticated but no profile found. This is an error state.
-            await signOut(auth); // This will re-trigger onAuthStateChanged with user=null
+          // Auth user exists, but no profile. This is an inconsistent state.
+          // Sign them out to prevent being stuck.
+          await signOut(auth);
+          set({ user: null, isInitialized: true, error: 'Perfil de usuário não encontrado.' });
         }
       } else {
-        // User is not logged in
-        set({ user: null, firebaseUser: null, isInitialized: true, loading: false });
-        const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/' || router.pathname === '/forgot-password';
-        if (!isPublicPage) {
-            router.replace('/login');
-        }
+        // No user is signed in.
+        set({ user: null, isInitialized: true });
       }
     });
-    return unsubscribe;
   },
 
   login: async (email, password) => {
-    set({ loading: true, error: null });
+    set({ error: null });
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const userProfile = await fetchUserProfile(userCredential.user.uid);
-
-      if (!userProfile) {
-        await signOut(auth); // Sign out the user if their profile doesn't exist
-        throw new Error('Perfil de usuário não encontrado no banco de dados.');
-      }
-
-      // Check for admin role update
-      const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
-      if (userCredential.user.email && ADMIN_EMAILS.includes(userCredential.user.email.trim().toLowerCase()) && userProfile.role !== 'Admin') {
-        userProfile.role = 'Admin';
-        await setDoc(doc(firestore, 'users', userCredential.user.uid), { role: 'Admin' }, { merge: true });
-      }
-      
-      // Directly set the user state upon successful login and profile fetch.
-      set({ user: userProfile, firebaseUser: userCredential.user, loading: false, isInitialized: true });
+      await signInWithEmailAndPassword(auth, email, password);
+      // onAuthStateChanged will handle the rest
+      return { success: true };
     } catch (error: any) {
       let message = 'Ocorreu um erro ao tentar fazer login.';
       if (error.code === 'auth/invalid-credential') {
           message = 'Credenciais inválidas. Verifique o e-mail e a senha.';
-      } else if (error.message) {
-          message = error.message;
       }
-      set({ loading: false, error: message });
-      throw error; // Re-throw error to be caught by the calling component
+      set({ error: message });
+      return { success: false, error: message };
     }
   },
 
   signUp: async (fullName, email, password, role) => {
-    set({ loading: true, error: null });
+    set({ error: null });
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const { user: firebaseUser } = userCredential;
@@ -133,8 +110,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
         const finalRole = ADMIN_EMAILS.includes(email.trim().toLowerCase()) ? 'Admin' : role;
         
-        const newUserProfile: UserProfile = {
-            id: firebaseUser.uid,
+        const newUserProfile: Omit<UserProfile, 'id'> = {
             fullName,
             email: firebaseUser.email!,
             username: firebaseUser.email!.split('@')[0],
@@ -144,44 +120,35 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         };
         
         await setDoc(doc(firestore, 'users', firebaseUser.uid), newUserProfile);
-        
-        // Let onAuthStateChanged handle setting the user
+        // onAuthStateChanged will handle the rest
         return { success: true };
     } catch (error: any) {
         let message = 'Falha ao registrar.';
         if (error.code === 'auth/email-already-in-use') {
             message = 'Este e-mail já está em uso.';
         }
-        set({ loading: false, error: message });
+        set({ error: message });
         return { success: false, error: message };
     }
   },
 
   sendPasswordReset: async (email) => {
-    set({ loading: true, error: null });
+    set({ error: null });
     try {
       await sendPasswordResetEmail(auth, email);
-      set({ loading: false });
       return { success: true };
     } catch (error: any) {
       let message = 'Ocorreu um erro ao tentar redefinir a senha.';
       if (error.code === 'auth/user-not-found') {
         message = 'Nenhum usuário encontrado com este e-mail.';
       }
-      set({ loading: false });
       return { success: false, error: message };
     }
   },
 
-  logout: async (router) => {
+  logout: async () => {
     await signOut(auth);
-    // Clear all data stores on logout
-    useProjectStore.getState().clear();
-    useEquipmentStore.getState().clear();
-    usePartStore.getState().clear();
-    useJointStore.getState().clear();
-    useUserStore.getState().clear();
-    set({ user: null, firebaseUser: null, isInitialized: false, loading: false });
-    router.push('/login');
+    clearAllStores();
+    set({ user: null }); // onAuthStateChanged will also fire, but we clear it immediately
   },
 }));

@@ -3,8 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import Autoplay from 'embla-carousel-autoplay';
@@ -38,13 +37,14 @@ const formSchema = z.object({
 
 export default function LoginPage() {
   const login = useAuthStore(s => s.login);
-  const loading = useAuthStore(s => s.loading);
-  const user = useAuthStore(s => s.user);
-  const isInitialized = useAuthStore(s => s.isInitialized);
   const error = useAuthStore(s => s.error);
   const setError = useAuthStore(s => s.setError);
+  const [loading, setLoading] = useState(false);
 
-  const router = useRouter();
+  useEffect(() => {
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -53,21 +53,12 @@ export default function LoginPage() {
       password: '',
     },
   });
-  
-  useEffect(() => {
-    // When component mounts, clear any previous error from the store.
-    setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    try {
-      await login(values.email, values.password);
-      router.replace('/dashboard');
-    } catch (e) {
-      // The store has already set the error state, so the UI will update.
-      // We just need to catch the re-thrown error to prevent an unhandled promise rejection warning.
-    }
+    setLoading(true);
+    await login(values.email, values.password);
+    setLoading(false);
+    // AuthInitializer will handle the redirect on successful login
   }
 
   const plugin = useRef(

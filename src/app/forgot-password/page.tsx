@@ -30,8 +30,7 @@ const formSchema = z.object({
 
 export default function ForgotPasswordPage() {
   const sendPasswordReset = useAuthStore(s => s.sendPasswordReset);
-  const loading = useAuthStore(s => s.loading);
-
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
 
@@ -45,11 +44,7 @@ export default function ForgotPasswordPage() {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
     setSuccess(false);
-    
-    if (!sendPasswordReset) {
-        setError("Função de redefinição de senha não encontrada. Ocorreu um erro na inicialização.");
-        return;
-    }
+    setLoading(true);
 
     const result = await sendPasswordReset(values.email);
     if (result.success) {
@@ -58,6 +53,7 @@ export default function ForgotPasswordPage() {
     } else {
       setError(result.error || 'Ocorreu um erro desconhecido.');
     }
+    setLoading(false);
   }
 
   return (
