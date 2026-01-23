@@ -78,31 +78,3 @@ export interface Project {
     id: string;
     name: string;
 }
-
-// Drawing Annotation
-export interface Annotation {
-  id: string;
-  x: number; // pixel value
-  y: number; // pixel value
-  text: string;
-}
-
-// Drawing
-export interface DrawingAssociation {
-  type: 'equipment' | 'part' | 'joint';
-  id: string;
-  name: string;
-}
-
-export interface Drawing {
-  id: string;
-  name: string;
-  fileName: string;
-  fileType: string;
-  fileSize: number;
-  url: string;
-  projectId: string;
-  association: DrawingAssociation | null;
-  annotations: Annotation[] | null;
-  uploadedAt: Timestamp;
-}

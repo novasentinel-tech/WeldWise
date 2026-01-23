@@ -260,94 +260,6 @@
         "partId",
         "name"
       ]
-    },
-    "Drawing": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Drawing",
-      "type": "object",
-      "description": "Represents a technical drawing file.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the Drawing entity."
-        },
-        "name": {
-          "type": "string",
-          "description": "The name or title of the drawing."
-        },
-        "fileName": {
-          "type": "string",
-          "description": "The original name of the uploaded file."
-        },
-        "url": {
-          "type": "string",
-          "description": "URL to the drawing file in storage."
-        },
-        "projectId": {
-          "type": "string",
-          "description": "Reference to the Project this drawing belongs to."
-        },
-        "association": {
-          "type": "object",
-          "properties": {
-            "type": {
-              "type": "string",
-              "enum": [
-                "equipment",
-                "part",
-                "joint"
-              ]
-            },
-            "id": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            }
-          },
-          "description": "The entity (equipment, part, or joint) this drawing is associated with."
-        },
-        "annotations": {
-          "type": "array",
-          "description": "List of annotations placed on the drawing.",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "x": {
-                "type": "number"
-              },
-              "y": {
-                "type": "number"
-              },
-              "text": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "x",
-              "y",
-              "text"
-            ]
-          }
-        },
-        "uploadedAt": {
-          "type": "string",
-          "description": "Timestamp of when the drawing was uploaded.",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "fileName",
-        "url",
-        "projectId",
-        "uploadedAt"
-      ]
     }
   },
   "auth": {
@@ -383,12 +295,6 @@
         "$ref": "#/entities/Joint"
       },
       "description": "Stores joint data, related to a specific part. Uses path-based ownership."
-    },
-    "/projects/{projectId}/drawings/{drawingId}": {
-      "schema": {
-        "$ref": "#/entities/Drawing"
-      },
-      "description": "Stores technical drawings related to a project."
     }
   }
 }

@@ -27,7 +27,7 @@ import {
 
 import { useAuthStore } from '@/store/auth.store';
 import { Icons } from '@/components/icons';
-import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose, ArrowRightLeft, PanelLeftOpen, FileText, FileImage } from 'lucide-react';
+import { FolderKanban, LogOut, Settings, Users, LayoutDashboard, PanelLeftClose, ArrowRightLeft, PanelLeftOpen, FileText } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
@@ -99,14 +99,6 @@ function DashboardLayoutContent({ children }: { children: React.ReactNode }) {
                   <span>Projetos</span>
                 </Link>
               </SidebarMenuButton>
-            </SidebarMenuItem>
-            <SidebarMenuItem>
-              <SidebarMenuButton asChild isActive={pathname.startsWith('/dashboard/drawings')} tooltip="Desenhos">
-                  <Link href="/dashboard/drawings">
-                    <FileImage />
-                    <span>Desenhos</span>
-                  </Link>
-                </SidebarMenuButton>
             </SidebarMenuItem>
             {user.role === 'Admin' && (
               <>
