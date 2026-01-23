@@ -42,6 +42,15 @@ interface UploadDrawingDialogProps {
     project: Project;
 }
 
+const fileToDataUrl = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+};
+
 export function UploadDrawingDialog({ children, project }: UploadDrawingDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
@@ -58,7 +67,8 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
 
   const onSubmit = async (data: FormValues) => {
     try {
-        const newDrawing = await addDrawing(project.id, data.file, data.name);
+        const fileDataUrl = await fileToDataUrl(data.file);
+        const newDrawing = await addDrawing(project.id, fileDataUrl, data.file.name, data.name);
         addDrawingToStore(project.id, newDrawing);
 
         toast({
@@ -158,7 +168,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
                         <FileUp className="h-4 w-4" /> Arquivo Selecionado
                     </AlertTitle>
                     <AlertDescription>
-                       {selectedFile.name} ({(selectedFile.size / 1024).toFixed(2)} KB)
+                       {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
                     </AlertDescription>
                 </Alert>
             )}

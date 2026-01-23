@@ -15,28 +15,32 @@ export async function fetchDrawings(projectId: string): Promise<Drawing[]> {
     return fetchedDrawings;
 }
 
-export async function addDrawing(projectId: string, file: File, name: string): Promise<Drawing> {
-    const drawingsCollectionRef = collection(firestore, 'projects', projectId, 'drawings');
-    
-    // In a real app, this would involve uploading to Firebase Storage and getting a URL.
-    // For this simulation, we'll use a placeholder image from a configured domain to avoid errors
-    // with incompatible file types like PDFs in the next/image component.
-    const randomSeed = Math.floor(Math.random() * 1000);
-    const placeholderUrl = `https://picsum.photos/seed/${randomSeed}/1920/1080`;
+export async function addDrawing(
+  projectId: string,
+  fileDataUrl: string,
+  fileName: string,
+  name: string
+): Promise<Drawing> {
+  const drawingsCollectionRef = collection(
+    firestore,
+    'projects',
+    projectId,
+    'drawings'
+  );
 
-    const newDrawingData: Omit<Drawing, 'id'> = {
-        name: name,
-        fileName: file.name,
-        url: placeholderUrl,
-        projectId: projectId,
-        association: null,
-        annotations: [],
-        uploadedAt: Timestamp.now(),
-    };
+  const newDrawingData: Omit<Drawing, 'id'> = {
+    name: name,
+    fileName: fileName,
+    url: fileDataUrl, // Store the Data URL directly
+    projectId: projectId,
+    association: null,
+    annotations: [],
+    uploadedAt: Timestamp.now(),
+  };
 
-    const docRef = await addDoc(drawingsCollectionRef, newDrawingData);
+  const docRef = await addDoc(drawingsCollectionRef, newDrawingData);
 
-    return { id: docRef.id, ...newDrawingData };
+  return { id: docRef.id, ...newDrawingData };
 }
 
 export async function updateDrawing(
