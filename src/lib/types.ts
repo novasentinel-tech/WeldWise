@@ -99,6 +99,8 @@ export interface Drawing {
   id: string;
   name: string;
   fileName: string;
+  fileType: string;
+  fileSize: number;
   url: string;
   projectId: string;
   association: DrawingAssociation | null;

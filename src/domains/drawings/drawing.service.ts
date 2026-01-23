@@ -1,5 +1,5 @@
-import { collection, getDocs, query, orderBy, doc, getDoc, deleteDoc, setDoc, addDoc, Timestamp } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { collection, getDocs, query, orderBy, doc, getDoc, deleteDoc, setDoc, Timestamp } from 'firebase/firestore';
+import { ref, uploadBytesResumable, getDownloadURL, deleteObject } from 'firebase/storage';
 import { initializeFirebase } from '@/firebase/init';
 import type { Drawing } from '@/lib/types';
 
@@ -16,10 +16,11 @@ export async function fetchDrawings(projectId: string): Promise<Drawing[]> {
     return fetchedDrawings;
 }
 
-export async function addDrawing(
+export function addDrawing(
   projectId: string,
   file: File,
-  name: string
+  name: string,
+  onProgress: (progress: number) => void
 ): Promise<Drawing> {
   const drawingsCollectionRef = collection(
     firestore,
@@ -31,22 +32,44 @@ export async function addDrawing(
   const newDocRef = doc(drawingsCollectionRef);
   
   const storageRef = ref(storage, `drawings/${projectId}/${newDocRef.id}/${file.name}`);
-  const uploadResult = await uploadBytes(storageRef, file);
-  const downloadURL = await getDownloadURL(uploadResult.ref);
+  const uploadTask = uploadBytesResumable(storageRef, file);
 
-  const newDrawingData: Omit<Drawing, 'id'> = {
-    name: name,
-    fileName: file.name,
-    url: downloadURL,
-    projectId: projectId,
-    association: null,
-    annotations: [],
-    uploadedAt: Timestamp.now(),
-  };
+  return new Promise((resolve, reject) => {
+    uploadTask.on('state_changed',
+      (snapshot) => {
+        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+        onProgress(progress);
+      },
+      (error) => {
+        console.error("Upload failed:", error);
+        reject(error);
+      },
+      async () => {
+        try {
+          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
 
-  await setDoc(newDocRef, newDrawingData);
+          const newDrawingData: Omit<Drawing, 'id'> = {
+            name: name,
+            fileName: file.name,
+            fileType: file.type,
+            fileSize: file.size,
+            url: downloadURL,
+            projectId: projectId,
+            association: null,
+            annotations: [],
+            uploadedAt: Timestamp.now(),
+          };
 
-  return { id: newDocRef.id, ...newDrawingData };
+          await setDoc(newDocRef, newDrawingData);
+
+          resolve({ id: newDocRef.id, ...newDrawingData });
+        } catch (error) {
+          console.error("Firestore doc creation failed:", error);
+          reject(error);
+        }
+      }
+    );
+  });
 }
 
 export async function updateDrawing(

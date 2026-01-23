@@ -29,6 +29,7 @@ import { useDrawingStore } from '@/store/drawing.store';
 import { addDrawing } from '@/domains/drawings/drawing.service';
 import type { Project } from '@/lib/types';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { Progress } from './ui/progress';
 
 const formSchema = z.object({
   name: z.string().min(1, 'O nome do desenho é obrigatório.'),
@@ -44,10 +45,10 @@ interface UploadDrawingDialogProps {
 
 export function UploadDrawingDialog({ children, project }: UploadDrawingDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const { toast } = useToast();
   const { addDrawing: addDrawingToStore } = useDrawingStore();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-
+  
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -58,7 +59,9 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
 
   const onSubmit = async (data: FormValues) => {
     try {
-        const newDrawing = await addDrawing(project.id, data.file, data.name);
+        const newDrawing = await addDrawing(project.id, data.file, data.name, (progress) => {
+          setUploadProgress(progress);
+        });
         addDrawingToStore(project.id, newDrawing);
 
         toast({
@@ -67,13 +70,12 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
         });
 
         setIsOpen(false);
-        form.reset();
     } catch (error) {
         console.error("Failed to upload drawing:", error);
         toast({
             variant: 'destructive',
             title: 'Erro no Upload',
-            description: 'Não foi possível carregar o desenho. Tente novamente.',
+            description: 'Não foi possível carregar o desenho. Verifique sua conexão e tente novamente.',
         });
     }
   };
@@ -82,6 +84,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
       setIsOpen(open);
       if (!open) {
           form.reset();
+          setUploadProgress(0);
       }
   };
 
@@ -106,7 +109,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
                 <FormItem>
                   <FormLabel>Nome/Título do Desenho</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex: Diagrama do Vaso de Pressão" {...field} />
+                    <Input placeholder="Ex: Diagrama do Vaso de Pressão" {...field} disabled={form.formState.isSubmitting} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -122,6 +125,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
                         <Input 
                             type="file" 
                             ref={ref}
+                            disabled={form.formState.isSubmitting}
                             onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (file) {
@@ -137,7 +141,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
                 )}
             />
 
-            {selectedFile && selectedFile.size > 0 && (
+            {selectedFile && selectedFile.size > 0 && !form.formState.isSubmitting && (
                 <Alert>
                     <AlertTitle className="flex items-center gap-2">
                         <FileUp className="h-4 w-4" /> Arquivo Selecionado
@@ -148,13 +152,21 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
                 </Alert>
             )}
 
+            {form.formState.isSubmitting && (
+              <div className="space-y-2 pt-2">
+                <Progress value={uploadProgress} />
+                <p className="text-sm text-muted-foreground text-center">Enviando... {Math.round(uploadProgress)}%</p>
+              </div>
+            )}
+
+
             <DialogFooter className='pt-4'>
-              <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>
+              <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={form.formState.isSubmitting}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={form.formState.isSubmitting || !selectedFile || selectedFile.size === 0}>
                 {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Carregar e Salvar
+                {form.formState.isSubmitting ? 'Carregando...' : 'Carregar e Salvar'}
               </Button>
             </DialogFooter>
           </form>

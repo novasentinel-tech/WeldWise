@@ -22,6 +22,15 @@ import { ViewDrawingDialog } from '@/components/view-drawing-dialog';
 function DrawingCard({ drawing, project }: { drawing: Drawing; project: Project }) {
   const user = useAuthStore(s => s.user);
 
+  const formatBytes = (bytes?: number, decimals = 2) => {
+    if (!bytes || bytes === 0) return null;
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -38,8 +47,9 @@ function DrawingCard({ drawing, project }: { drawing: Drawing; project: Project 
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <p>Data de Upload: {drawing.uploadedAt ? format(drawing.uploadedAt.toDate(), 'dd/MM/yyyy') : 'N/A'}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <p>Upload: {drawing.uploadedAt ? format(drawing.uploadedAt.toDate(), 'dd/MM/yyyy') : 'N/A'}</p>
+                {drawing.fileSize ? <p>Tamanho: {formatBytes(drawing.fileSize)}</p> : null}
             </div>
             {drawing.association ? (
                 <div className="flex items-center gap-2">
