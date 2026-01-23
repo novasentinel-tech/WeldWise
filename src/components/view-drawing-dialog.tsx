@@ -30,6 +30,28 @@ export function ViewDrawingDialog({ children, drawing }: ViewDrawingDialogProps)
   const { toast } = useToast();
   const { updateDrawing: updateDrawingInStore } = useDrawingStore();
 
+  const getSafeImageUrl = (url: string, drawingId: string): string => {
+    // If url is invalid or a PDF, use a placeholder.
+    if (!url || url.toLowerCase().endsWith('.pdf')) {
+        return `https://picsum.photos/seed/${drawingId}/1920/1080`;
+    }
+    // Check if the hostname is one of the allowed ones in next.config.js
+    try {
+        const urlObject = new URL(url);
+        const allowedHosts = ['picsum.photos', 'images.unsplash.com', 'placehold.co'];
+        if (allowedHosts.includes(urlObject.hostname)) {
+            return url;
+        }
+    } catch (e) {
+        // Malformed URL
+    }
+    // If hostname is not allowed or URL is malformed, fallback to a placeholder
+    return `https://picsum.photos/seed/${drawingId}/1920/1080`;
+  };
+
+  const safeImageUrl = getSafeImageUrl(drawing.url, drawing.id);
+
+
   useEffect(() => {
     if (isOpen) {
       setAnnotations(drawing.annotations || []);
@@ -141,7 +163,7 @@ export function ViewDrawingDialog({ children, drawing }: ViewDrawingDialogProps)
         >
           <div style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`, transformOrigin: '0 0', width: '1920px', height: '1080px' }}>
             <Image
-              src={drawing.url}
+              src={safeImageUrl}
               alt={drawing.name}
               width={1920}
               height={1080}
