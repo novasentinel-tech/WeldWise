@@ -9,6 +9,7 @@ import {
   createUserWithEmailAndPassword, 
   signOut,
   sendPasswordResetEmail,
+  User as FirebaseUser,
 } from 'firebase/auth';
 import { initializeFirebase } from '@/firebase/init';
 import { useProjectStore } from './project.store';
@@ -63,21 +64,52 @@ export const useAuthStore = create<AuthState>((set) => ({
   initializeAuth: () => {
     return onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
-        const userProfile = await fetchUserProfile(firebaseUser.uid);
-        if (userProfile) {
-          // Logic to check for and upgrade to admin role
-          const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
-          if (firebaseUser.email && ADMIN_EMAILS.includes(firebaseUser.email.trim().toLowerCase()) && userProfile.role !== 'Admin') {
-              userProfile.role = 'Admin';
-              await setDoc(doc(firestore, 'users', userProfile.id), { role: 'Admin' }, { merge: true });
+        let userProfile = await fetchUserProfile(firebaseUser.uid);
+
+        // Account Healing: If a user is authenticated but has no profile, create one.
+        // This fixes cases where the sign-up process was interrupted.
+        if (!userProfile) {
+          const email = firebaseUser.email;
+          if (!email) {
+            console.error("Authenticated user has no email. Cannot create profile. Signing out.");
+            await signOut(auth);
+            set({ user: null, isInitialized: true, error: "Usuário autenticado não possui e-mail." });
+            return;
           }
-          set({ user: userProfile, isInitialized: true, error: null });
-        } else {
-          // Auth user exists, but no profile. This is an inconsistent state.
-          // Sign them out to prevent being stuck.
-          await signOut(auth);
-          set({ user: null, isInitialized: true, error: 'Perfil de usuário não encontrado.' });
+          
+          console.warn(`User profile for ${firebaseUser.uid} not found. Healing account.`);
+          const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
+          const finalRole = ADMIN_EMAILS.includes(email.trim().toLowerCase()) ? 'Admin' : 'Inspetor';
+
+          const newProfileData: Omit<UserProfile, 'id'> = {
+            fullName: firebaseUser.displayName || email.split('@')[0],
+            email: email,
+            username: email.split('@')[0],
+            department: 'Controle de Qualidade',
+            role: finalRole,
+            lastLogin: Timestamp.now(),
+          };
+
+          try {
+            await setDoc(doc(firestore, 'users', firebaseUser.uid), newProfileData);
+            userProfile = { id: firebaseUser.uid, ...newProfileData };
+          } catch (dbError) {
+            console.error("CRITICAL: Failed to heal user account by creating profile.", dbError);
+            await signOut(auth);
+            set({ user: null, isInitialized: true, error: 'Falha crítica ao restaurar seu perfil. Contate o suporte.' });
+            return;
+          }
         }
+        
+        // Ensure admin role is always correctly set for admin emails
+        const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
+        if (userProfile.email && ADMIN_EMAILS.includes(userProfile.email.trim().toLowerCase()) && userProfile.role !== 'Admin') {
+            userProfile.role = 'Admin';
+            await setDoc(doc(firestore, 'users', userProfile.id), { role: 'Admin' }, { merge: true });
+        }
+        
+        set({ user: userProfile, isInitialized: true, error: null });
+
       } else {
         // No user is signed in.
         set({ user: null, isInitialized: true });
@@ -89,11 +121,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ error: null });
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      // onAuthStateChanged will handle the rest
+      // onAuthStateChanged will now reliably handle setting the user state, even for broken accounts.
       return { success: true };
     } catch (error: any) {
       let message = 'Ocorreu um erro ao tentar fazer login.';
-      if (error.code === 'auth/invalid-credential') {
+       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
           message = 'Credenciais inválidas. Verifique o e-mail e a senha.';
       }
       set({ error: message });
