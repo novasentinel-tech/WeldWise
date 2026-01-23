@@ -133,8 +133,10 @@ export default function LoginPage() {
                     <FormItem>
                         <div className="flex items-center justify-between">
                             <FormLabel>Senha</FormLabel>
-                            <Button variant="link" type="button" className="h-auto p-0 text-xs text-muted-foreground hover:text-primary" disabled>
-                                Esqueci minha senha
+                            <Button asChild variant="link" className="h-auto p-0 text-xs text-muted-foreground hover:text-primary">
+                                <Link href="/forgot-password">
+                                    Esqueci minha senha
+                                </Link>
                             </Button>
                         </div>
                       <FormControl>

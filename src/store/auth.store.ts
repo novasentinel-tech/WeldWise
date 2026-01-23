@@ -6,6 +6,7 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
   signOut,
+  sendPasswordResetEmail,
   type User as FirebaseUser
 } from 'firebase/auth';
 import { initializeFirebase } from '@/firebase/init';
@@ -26,6 +27,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (fullName: string, email: string, password: string, role: 'Admin' | 'Inspetor') => Promise<{ success: boolean; error?: string }>;
   logout: (router: any) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 const fetchUserProfile = async (uid: string): Promise<UserProfile | null> => {
@@ -51,13 +53,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const userProfile = await fetchUserProfile(firebaseUser.uid);
         set({ user: userProfile });
         
-        const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/';
+        const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/' || router.pathname === '/forgot-password';
         if (isPublicPage && userProfile) {
             router.replace('/dashboard');
         }
       } else {
         set({ user: null, firebaseUser: null });
-        const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/';
+        const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/' || router.pathname === '/forgot-password';
         if (!isPublicPage) {
             router.replace('/login');
         }
@@ -134,6 +136,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }
         set({ loading: false });
         return { success: false, error: message };
+    }
+  },
+
+  sendPasswordReset: async (email) => {
+    set({ loading: true });
+    try {
+      await sendPasswordResetEmail(auth, email);
+      set({ loading: false });
+      return { success: true };
+    } catch (error: any) {
+      console.error("Password reset error:", error);
+      let message = 'Ocorreu um erro ao tentar redefinir a senha.';
+      if (error.code === 'auth/user-not-found') {
+        message = 'Nenhum usuário encontrado com este e-mail.';
+      }
+      set({ loading: false });
+      return { success: false, error: message };
     }
   },
 
