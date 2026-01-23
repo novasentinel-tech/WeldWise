@@ -46,7 +46,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
   const { addDrawing: addDrawingToStore } = useDrawingStore();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -115,7 +115,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
             <FormField
                 control={form.control}
                 name="file"
-                render={({ field: { onChange, value, ...rest } }) => (
+                render={({ field }) => (
                   <FormItem>
                     <FormLabel>Arquivo do Desenho</FormLabel>
                     <FormControl>
@@ -123,14 +123,18 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
                         <Input 
                             type="file" 
                             className="hidden" 
-                            ref={fileInputRef}
+                            ref={(e) => {
+                              field.ref(e);
+                              fileInputRef.current = e;
+                            }}
                             onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (file) {
-                                    onChange(file);
+                                    field.onChange(file);
                                 }
                             }}
-                            {...rest}
+                            onBlur={field.onBlur}
+                            name={field.name}
                          />
                         <Button 
                             type="button"
