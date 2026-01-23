@@ -28,6 +28,7 @@ export async function addDrawing(projectId: string, file: File, name: string): P
         url: placeholderUrl,
         projectId: projectId,
         association: null,
+        annotations: [],
         uploadedAt: Timestamp.now(),
     };
 
@@ -39,7 +40,7 @@ export async function addDrawing(projectId: string, file: File, name: string): P
 export async function updateDrawing(
   projectId: string,
   drawingId: string,
-  data: Partial<Drawing>
+  data: Partial<Omit<Drawing, 'id'>>
 ): Promise<void> {
   const drawingDocRef = doc(firestore, 'projects', projectId, 'drawings', drawingId);
   await setDoc(drawingDocRef, data, { merge: true });

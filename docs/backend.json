@@ -312,6 +312,33 @@
           },
           "description": "The entity (equipment, part, or joint) this drawing is associated with."
         },
+        "annotations": {
+          "type": "array",
+          "description": "List of annotations placed on the drawing.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "x",
+              "y",
+              "text"
+            ]
+          }
+        },
         "uploadedAt": {
           "type": "string",
           "description": "Timestamp of when the drawing was uploaded.",

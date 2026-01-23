@@ -80,6 +80,14 @@ export interface Project {
     name: string;
 }
 
+// Drawing Annotation
+export interface Annotation {
+  id: string;
+  x: number; // pixel value
+  y: number; // pixel value
+  text: string;
+}
+
 // Drawing
 export interface DrawingAssociation {
   type: 'equipment' | 'part' | 'joint';
@@ -94,5 +102,6 @@ export interface Drawing {
   url: string;
   projectId: string;
   association: DrawingAssociation | null;
+  annotations: Annotation[] | null;
   uploadedAt: Timestamp;
 }

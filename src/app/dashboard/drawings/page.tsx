@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { FileImage, Paperclip, Link2, AlertTriangle, RotateCw, Trash2, Library, UploadCloud } from 'lucide-react';
+import { FileImage, Paperclip, Link2, AlertTriangle, RotateCw, Trash2, Library, UploadCloud, Eye } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { useProjectStore } from '@/store/project.store';
@@ -17,6 +17,7 @@ import { UploadDrawingDialog } from '@/components/upload-drawing-dialog';
 import { useAuthStore } from '@/store/auth.store';
 import { DeleteDrawingDialog } from '@/components/delete-drawing-dialog';
 import { AssociateDrawingDialog } from '@/components/associate-drawing-dialog';
+import { ViewDrawingDialog } from '@/components/view-drawing-dialog';
 
 function DrawingCard({ drawing, project }: { drawing: Drawing; project: Project }) {
   const user = useAuthStore(s => s.user);
@@ -53,11 +54,19 @@ function DrawingCard({ drawing, project }: { drawing: Drawing; project: Project 
                     <span className="font-semibold">Não associado</span>
                 </div>
             )}
-             <AssociateDrawingDialog drawing={drawing} project={project}>
-                <Button variant="outline" size="sm">
-                    {drawing.association ? 'Editar Associação' : 'Associar Desenho'}
-                </Button>
-            </AssociateDrawingDialog>
+             <div className="flex items-center gap-2 pt-2">
+                <ViewDrawingDialog drawing={drawing}>
+                    <Button variant="secondary" size="sm">
+                        <Eye className="mr-2 h-4 w-4"/>
+                        Ver Desenho
+                    </Button>
+                </ViewDrawingDialog>
+                <AssociateDrawingDialog drawing={drawing} project={project}>
+                    <Button variant="outline" size="sm">
+                        {drawing.association ? 'Editar Associação' : 'Associar Desenho'}
+                    </Button>
+                </AssociateDrawingDialog>
+             </div>
         </div>
       </CardContent>
     </Card>
