@@ -79,3 +79,20 @@ export interface Project {
     id: string;
     name: string;
 }
+
+// Drawing
+export interface DrawingAssociation {
+  type: 'equipment' | 'part' | 'joint';
+  id: string;
+  name: string;
+}
+
+export interface Drawing {
+  id: string;
+  name: string;
+  fileName: string;
+  url: string;
+  projectId: string;
+  association: DrawingAssociation | null;
+  uploadedAt: Timestamp;
+}
