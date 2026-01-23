@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ZoomIn, ZoomOut, RotateCcw, MessageSquare, Trash2, Save, MousePointer2, FileText } from 'lucide-react';
+import { Loader2, ZoomIn, ZoomOut, RotateCcw, MessageSquare, Trash2, Save, MousePointer2 } from 'lucide-react';
 import type { Drawing, Annotation } from '@/lib/types';
 import { useDrawingStore } from '@/store/drawing.store';
 import { updateDrawing } from '@/domains/drawings/drawing.service';
@@ -118,7 +118,7 @@ export function ViewDrawingDialog({ children, drawing }: ViewDrawingDialogProps)
         <DialogHeader>
           <DialogTitle>Visualizador de Desenho: {drawing.name}</DialogTitle>
           <DialogDescription>
-            Visualize, amplie e adicione notas. A funcionalidade de desenhar setas não está disponível no momento.
+            Visualize imagens ou PDFs. As ferramentas de anotação estão disponíveis apenas para imagens.
           </DialogDescription>
         </DialogHeader>
         
@@ -141,7 +141,7 @@ export function ViewDrawingDialog({ children, drawing }: ViewDrawingDialogProps)
           onMouseLeave={handleMouseUp}
           onWheel={handleWheel}
           onClick={handleContainerClick}
-          style={{ cursor: !isImage ? 'not-allowed' : (mode === 'pan' ? (isPanning ? 'grabbing' : 'grab') : 'crosshair') }}
+          style={{ cursor: !isImage ? 'default' : (mode === 'pan' ? (isPanning ? 'grabbing' : 'grab') : 'crosshair') }}
         >
           {isImage ? (
             <div style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`, transformOrigin: '0 0' }}>
@@ -177,13 +177,11 @@ export function ViewDrawingDialog({ children, drawing }: ViewDrawingDialogProps)
               ))}
             </div>
           ) : (
-             <div className="flex items-center justify-center w-full h-full">
-                <div className="text-center text-muted-foreground">
-                    <FileText className="mx-auto h-12 w-12" />
-                    <p className="mt-4 font-semibold">Visualização não disponível para este tipo de arquivo</p>
-                    <p className="text-sm">Arquivo: {drawing.fileName}</p>
-                </div>
-            </div>
+             <iframe
+                src={drawing.url}
+                title={drawing.name}
+                className="w-full h-full border-0"
+              />
           )}
         </div>
         
