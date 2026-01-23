@@ -8,7 +8,7 @@
       "properties": {
         "id": {
           "type": "string",
-          "description": "Unique identifier for the User entity."
+          "description": "Unique identifier for the User entity, matches Firebase Auth UID."
         },
         "username": {
           "type": "string",
@@ -22,10 +22,6 @@
           "type": "string",
           "description": "User's email address.",
           "format": "email"
-        },
-        "password": {
-          "type": "string",
-          "description": "User's login password."
         },
         "department": {
           "type": "string",
@@ -46,7 +42,6 @@
         "username",
         "fullName",
         "email",
-        "password",
         "department",
         "role",
         "lastLogin"

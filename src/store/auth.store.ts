@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 import { UserProfile } from '@/lib/types';
-import { collection, query, where, getDocs, doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, Timestamp, collection, getDocs, query, where } from 'firebase/firestore';
+import { 
+  onAuthStateChanged, 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  signOut,
+  type User as FirebaseUser
+} from 'firebase/auth';
 import { initializeFirebase } from '@/firebase/init';
 import { useProjectStore } from './project.store';
 import { useEquipmentStore } from './equipment.store';
@@ -8,174 +15,137 @@ import { usePartStore } from './part.store';
 import { useJointStore } from './joint.store';
 import { useUserStore } from './user.store';
 
-const { firestore } = initializeFirebase();
+const { firestore, auth } = initializeFirebase();
 
 interface AuthState {
   user: UserProfile | null;
+  firebaseUser: FirebaseUser | null;
   loading: boolean;
   isInitialized: boolean;
-  setUser: (user: UserProfile | null) => void;
-  setLoading: (loading: boolean) => void;
-  checkUserSession: (router: any, pathname: string) => Promise<void>;
+  initializeAuth: (router: any) => () => void;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (fullName: string, email: string, password: string, role: 'Admin' | 'Inspetor') => Promise<{ success: boolean; error?: string }>;
-  logout: (router: any) => void;
+  logout: (router: any) => Promise<void>;
+}
+
+const fetchUserProfile = async (uid: string): Promise<UserProfile | null> => {
+  const userDocRef = doc(firestore, 'users', uid);
+  const userDoc = await getDoc(userDocRef);
+  if (userDoc.exists()) {
+    return userDoc.data() as UserProfile;
+  }
+  return null;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
+  firebaseUser: null,
   loading: true,
   isInitialized: false,
-  setUser: (user) => set({ user }),
-  setLoading: (loading) => set({ loading }),
-  
-  checkUserSession: async (router, pathname) => {
-    const isPublicPage = pathname === '/login' || pathname === '/register' || pathname === '/';
-    
-    // Avoid re-checking if already initialized
-    if (get().isInitialized) {
-        // If on a protected page without a user, redirect.
-        if (!isPublicPage && !get().user) {
+
+  initializeAuth: (router) => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      set({ loading: true });
+      if (firebaseUser) {
+        set({ firebaseUser });
+        const userProfile = await fetchUserProfile(firebaseUser.uid);
+        set({ user: userProfile });
+        
+        const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/';
+        if (isPublicPage && userProfile) {
+            router.replace('/dashboard');
+        }
+      } else {
+        set({ user: null, firebaseUser: null });
+        const isPublicPage = router.pathname === '/login' || router.pathname === '/register' || router.pathname === '/';
+        if (!isPublicPage) {
             router.replace('/login');
         }
-        set({ loading: false });
-        return;
-    }
-    
-    const userId = localStorage.getItem('userId');
-    if (userId) {
-        try {
-            const userDocRef = doc(firestore, 'users', userId);
-            const userDoc = await getDoc(userDocRef);
-            if (userDoc.exists()) {
-                set({ user: userDoc.data() as UserProfile });
-            } else {
-                localStorage.removeItem('userId');
-                if (!isPublicPage) router.replace('/login');
-            }
-        } catch (error) {
-            console.error("Error fetching user session:", error);
-            localStorage.removeItem('userId');
-            if (!isPublicPage) router.replace('/login');
-        }
-    } else {
-        if (!isPublicPage) router.replace('/login');
-    }
-    set({ loading: false, isInitialized: true });
+      }
+      set({ loading: false, isInitialized: true });
+    });
+    return unsubscribe;
   },
 
   login: async (email, password) => {
     set({ loading: true });
-    const cleanEmail = email.trim().toLowerCase();
-    const usersRef = collection(firestore, "users");
-    const q = query(usersRef, where("email", "==", cleanEmail));
-    
     try {
-        const querySnapshot = await getDocs(q);
-        
-        // Admin user seeding logic
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        // Auth state change is handled by onAuthStateChanged, which will fetch the profile.
+        // We can check for the admin role update here as a special case.
+        const userProfile = await fetchUserProfile(userCredential.user.uid);
         const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
-        const isAdminEmail = ADMIN_EMAILS.includes(cleanEmail);
-
-        if (querySnapshot.empty && isAdminEmail) {
-            // User does not exist, but it's an admin email. Let's create it.
-            const docRef = doc(usersRef);
-            const adminUserProfile: UserProfile = {
-                id: docRef.id,
-                fullName: cleanEmail.split('@')[0], // Default name
-                email: cleanEmail,
-                password, // Use provided password
-                username: cleanEmail.split('@')[0],
-                department: 'Controle de Qualidade',
-                role: 'Admin',
-                lastLogin: Timestamp.now(),
-            };
-            await setDoc(docRef, adminUserProfile);
-            
-            set({ user: adminUserProfile });
-            localStorage.setItem('userId', adminUserProfile.id);
-            return { success: true };
+        const isAdminEmail = ADMIN_EMAILS.includes(email.trim().toLowerCase());
+        
+        if (userProfile && isAdminEmail && userProfile.role !== 'Admin') {
+            userProfile.role = 'Admin';
+            await setDoc(doc(firestore, 'users', userProfile.id), { role: 'Admin' }, { merge: true });
+            set({user: userProfile}); // update store immediately
         }
 
-        if (querySnapshot.empty) {
-            return { success: false, error: 'Usuário não encontrado.' };
-        }
-        
-        const userDoc = querySnapshot.docs[0];
-        const userData = userDoc.data() as UserProfile;
-        
-        if (userData.password !== password) {
-            return { success: false, error: 'Senha incorreta.' };
-        }
-        
-        // Ensure role is Admin if it's an admin email, correcting any past errors
-        if (isAdminEmail && userData.role !== 'Admin') {
-            userData.role = 'Admin';
-            const userDocRef = doc(firestore, 'users', userData.id);
-            await setDoc(userDocRef, { role: 'Admin' }, { merge: true });
-        }
-        
-        set({ user: userData });
-        localStorage.setItem('userId', userData.id);
         return { success: true };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Login error:", error);
-        return { success: false, error: 'Ocorreu um erro ao tentar fazer login.' };
-    } finally {
+        let message = 'Ocorreu um erro ao tentar fazer login.';
+        if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+            message = 'Credenciais inválidas. Verifique o e-mail e a senha.';
+        }
         set({ loading: false });
+        return { success: false, error: message };
     }
   },
 
   signUp: async (fullName, email, password, role) => {
     set({ loading: true });
-    const cleanEmail = email.trim().toLowerCase();
-    const usersRef = collection(firestore, "users");
-    const q = query(usersRef, where("email", "==", cleanEmail));
-    const querySnapshot = await getDocs(q);
-
-    if (!querySnapshot.empty) {
-        set({ loading: false });
-        return { success: false, error: 'Este e-mail já está em uso.' };
-    }
-    
     try {
-        // This check remains as a fallback, but the login flow is now the primary seeder
-        const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
-        const finalRole = ADMIN_EMAILS.includes(cleanEmail) ? 'Admin' : role;
+        const usersRef = collection(firestore, "users");
+        const q = query(usersRef, where("email", "==", email.trim().toLowerCase()));
+        const querySnapshot = await getDocs(q);
+        if (!querySnapshot.empty) {
+            set({ loading: false });
+            return { success: false, error: 'Este e-mail já está em uso.' };
+        }
 
-        const docRef = doc(collection(firestore, "users"));
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const { user: firebaseUser } = userCredential;
+
+        const ADMIN_EMAILS = ['joaop.rodriguesviana@gmail.com', 'cq01@deepsea-tech.com'];
+        const finalRole = ADMIN_EMAILS.includes(email.trim().toLowerCase()) ? 'Admin' : role;
+        
         const newUserProfile: UserProfile = {
-            id: docRef.id,
+            id: firebaseUser.uid,
             fullName,
-            email: cleanEmail,
-            password,
-            username: cleanEmail.split('@')[0],
+            email: firebaseUser.email!,
+            username: firebaseUser.email!.split('@')[0],
             department: 'Controle de Qualidade',
             role: finalRole,
             lastLogin: Timestamp.now(),
         };
-        await setDoc(docRef, newUserProfile);
         
-        set({ user: newUserProfile });
-        localStorage.setItem('userId', docRef.id);
+        await setDoc(doc(firestore, 'users', firebaseUser.uid), newUserProfile);
+        
+        // Let onAuthStateChanged handle setting the user
         return { success: true };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Sign up error: ", error);
-        return { success: false, error: 'Falha ao registrar.' };
-    } finally {
+        let message = 'Falha ao registrar.';
+        if (error.code === 'auth/email-already-in-use') {
+            message = 'Este e-mail já está em uso.';
+        }
         set({ loading: false });
+        return { success: false, error: message };
     }
   },
 
-  logout: (router) => {
-    set({ user: null, isInitialized: false }); // Reset initialization status
-    localStorage.removeItem('userId');
+  logout: async (router) => {
+    await signOut(auth);
     // Clear all data stores on logout
     useProjectStore.getState().clear();
     useEquipmentStore.getState().clear();
     usePartStore.getState().clear();
     useJointStore.getState().clear();
     useUserStore.getState().clear();
+    set({ user: null, firebaseUser: null, isInitialized: false, loading: false });
     router.push('/login');
   },
 }));

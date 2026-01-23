@@ -43,6 +43,7 @@ export default function RegisterPage() {
   const signUp = useAuthStore(s => s.signUp);
   const loading = useAuthStore(s => s.loading);
   const user = useAuthStore(s => s.user);
+  const isInitialized = useAuthStore(s => s.isInitialized);
 
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -58,20 +59,18 @@ export default function RegisterPage() {
   });
 
   useEffect(() => {
-    if (user) {
+    if (user && isInitialized) {
       router.replace('/dashboard');
     }
-  }, [user, router]);
+  }, [user, isInitialized, router]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
     const result = await signUp(values.fullName, values.email, values.password, values.role);
-    if (result.success) {
-        router.push('/dashboard');
-    } else {
+    if (!result.success) {
       setError(result.error || 'Ocorreu um erro desconhecido durante o registro.');
-      form.reset({ ...values });
     }
+    // No longer need to manually push route, onAuthStateChanged will handle it.
   }
 
   return (

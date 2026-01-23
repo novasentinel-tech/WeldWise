@@ -40,6 +40,7 @@ export default function LoginPage() {
   const login = useAuthStore(s => s.login);
   const loading = useAuthStore(s => s.loading);
   const user = useAuthStore(s => s.user);
+  const isInitialized = useAuthStore(s => s.isInitialized);
 
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
@@ -53,21 +54,21 @@ export default function LoginPage() {
   });
   
   useEffect(() => {
-    if (user) {
+    // Redirect if user is already logged in and auth state is initialized
+    if (user && isInitialized) {
       router.replace('/dashboard');
     }
-  }, [user, router]);
+  }, [user, isInitialized, router]);
 
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setError(null);
     const result = await login(values.email, values.password);
-    if (result.success) {
-      router.push('/dashboard');
-    } else {
+    if (!result.success) {
       setError(result.error || 'Credenciais inválidas. Verifique o e-mail e a senha.');
       form.reset({ email: values.email, password: '' });
     }
+    // No longer need to manually push route, onAuthStateChanged will handle it.
   }
 
   const plugin = useRef(

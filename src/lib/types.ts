@@ -6,7 +6,6 @@ export interface UserProfile {
   username: string;
   fullName: string;
   email: string;
-  password?: string;
   department: string;
   role: 'Admin' | 'Inspetor';
   lastLogin: Timestamp;
