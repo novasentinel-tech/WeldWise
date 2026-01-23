@@ -1,6 +1,8 @@
+'use client';
+
 import { create } from 'zustand';
 import { UserProfile } from '@/lib/types';
-import { doc, getDoc, setDoc, Timestamp, collection, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
 import { 
   onAuthStateChanged, 
   signInWithEmailAndPassword, 
@@ -123,16 +125,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   signUp: async (fullName, email, password, role) => {
-    set({ loading: true });
+    set({ loading: true, error: null });
     try {
-        const usersRef = collection(firestore, "users");
-        const q = query(usersRef, where("email", "==", email.trim().toLowerCase()));
-        const querySnapshot = await getDocs(q);
-        if (!querySnapshot.empty) {
-            set({ loading: false });
-            return { success: false, error: 'Este e-mail já está em uso.' };
-        }
-
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const { user: firebaseUser } = userCredential;
 
@@ -158,13 +152,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         if (error.code === 'auth/email-already-in-use') {
             message = 'Este e-mail já está em uso.';
         }
-        set({ loading: false });
+        set({ loading: false, error: message });
         return { success: false, error: message };
     }
   },
 
   sendPasswordReset: async (email) => {
-    set({ loading: true });
+    set({ loading: true, error: null });
     try {
       await sendPasswordResetEmail(auth, email);
       set({ loading: false });
