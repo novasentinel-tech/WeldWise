@@ -42,15 +42,6 @@ interface UploadDrawingDialogProps {
     project: Project;
 }
 
-const fileToDataUrl = (file: File): Promise<string> => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-};
-
 export function UploadDrawingDialog({ children, project }: UploadDrawingDialogProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { toast } = useToast();
@@ -67,8 +58,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
 
   const onSubmit = async (data: FormValues) => {
     try {
-        const fileDataUrl = await fileToDataUrl(data.file);
-        const newDrawing = await addDrawing(project.id, fileDataUrl, data.file.name, data.name);
+        const newDrawing = await addDrawing(project.id, data.file, data.name);
         addDrawingToStore(project.id, newDrawing);
 
         toast({
@@ -125,37 +115,22 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
             <FormField
                 control={form.control}
                 name="file"
-                render={({ field }) => (
+                render={({ field: { onChange, onBlur, name, ref } }) => (
                   <FormItem>
                     <FormLabel>Arquivo do Desenho</FormLabel>
                     <FormControl>
-                      <div>
                         <Input 
                             type="file" 
-                            className="hidden" 
-                            ref={(e) => {
-                              field.ref(e);
-                              fileInputRef.current = e;
-                            }}
+                            ref={ref}
                             onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (file) {
-                                    field.onChange(file);
+                                    onChange(file);
                                 }
                             }}
-                            onBlur={field.onBlur}
-                            name={field.name}
+                            onBlur={onBlur}
+                            name={name}
                          />
-                        <Button 
-                            type="button"
-                            variant="outline"
-                            className="w-full"
-                            onClick={() => fileInputRef.current?.click()}
-                        >
-                            <FileUp className="mr-2 h-4 w-4" />
-                            Selecionar Arquivo
-                        </Button>
-                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>

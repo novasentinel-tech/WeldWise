@@ -1,8 +1,9 @@
-import { collection, getDocs, query, orderBy, doc, deleteDoc, setDoc, addDoc, Timestamp } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, doc, getDoc, deleteDoc, setDoc, addDoc, Timestamp } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { initializeFirebase } from '@/firebase/init';
 import type { Drawing } from '@/lib/types';
 
-const { firestore } = initializeFirebase();
+const { firestore, storage } = initializeFirebase();
 
 export async function fetchDrawings(projectId: string): Promise<Drawing[]> {
     const drawingsCollectionRef = collection(firestore, 'projects', projectId, 'drawings');
@@ -17,8 +18,7 @@ export async function fetchDrawings(projectId: string): Promise<Drawing[]> {
 
 export async function addDrawing(
   projectId: string,
-  fileDataUrl: string,
-  fileName: string,
+  file: File,
   name: string
 ): Promise<Drawing> {
   const drawingsCollectionRef = collection(
@@ -28,19 +28,25 @@ export async function addDrawing(
     'drawings'
   );
 
+  const newDocRef = doc(drawingsCollectionRef);
+  
+  const storageRef = ref(storage, `drawings/${projectId}/${newDocRef.id}/${file.name}`);
+  const uploadResult = await uploadBytes(storageRef, file);
+  const downloadURL = await getDownloadURL(uploadResult.ref);
+
   const newDrawingData: Omit<Drawing, 'id'> = {
     name: name,
-    fileName: fileName,
-    url: fileDataUrl, // Store the Data URL directly
+    fileName: file.name,
+    url: downloadURL,
     projectId: projectId,
     association: null,
     annotations: [],
     uploadedAt: Timestamp.now(),
   };
 
-  const docRef = await addDoc(drawingsCollectionRef, newDrawingData);
+  await setDoc(newDocRef, newDrawingData);
 
-  return { id: docRef.id, ...newDrawingData };
+  return { id: newDocRef.id, ...newDrawingData };
 }
 
 export async function updateDrawing(
@@ -53,7 +59,19 @@ export async function updateDrawing(
 }
 
 export async function deleteDrawing(projectId: string, drawingId: string): Promise<void> {
-    // In a real app, this would also delete the file from Storage.
     const drawingDocRef = doc(firestore, 'projects', projectId, 'drawings', drawingId);
+    const drawingDoc = await getDoc(drawingDocRef);
+
+    if (drawingDoc.exists()) {
+        const drawingData = drawingDoc.data() as Drawing;
+        const fileName = drawingData.fileName;
+        
+        // Delete the file from Storage
+        const storageRef = ref(storage, `drawings/${projectId}/${drawingId}/${fileName}`);
+        await deleteObject(storageRef).catch((error) => {
+            console.warn("Could not delete file from storage:", error);
+        });
+    }
+
     await deleteDoc(drawingDocRef);
 }
