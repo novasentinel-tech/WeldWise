@@ -60,19 +60,10 @@ export default function LoginPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-
-  useEffect(() => {
-    // Redirect if user is already logged in and auth state is initialized
-    if (user && isInitialized) {
-      router.replace('/dashboard');
-    }
-  }, [user, isInitialized, router]);
-
-
   async function onSubmit(values: z.infer<typeof formSchema>) {
     try {
       await login(values.email, values.password);
-      // On success, the onAuthStateChanged listener will trigger a redirect.
+      router.replace('/dashboard');
     } catch (e) {
       // The store has already set the error state, so the UI will update.
       // We just need to catch the re-thrown error to prevent an unhandled promise rejection warning.
