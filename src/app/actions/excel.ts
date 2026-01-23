@@ -26,8 +26,28 @@ const MILLISECONDS_IN_A_DAY = 86400 * 1000;
 // Helper to convert Excel's date number to a JS Date object
 const excelDateToJSDate = (excelDate: number | string): Date | null => {
   if (typeof excelDate === 'string') {
+    // Handles DD-MM-YYYY and DD/MM/YYYY
+    const parts = excelDate.split(/[-/]/);
+    if (parts.length === 3) {
+      const day = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1; // JS months are 0-indexed
+      const year = parseInt(parts[2], 10);
+      
+      if (!isNaN(day) && !isNaN(month) && !isNaN(year) && String(year).length === 4) {
+        const date = new Date(year, month, day);
+        if (date.getFullYear() === year && date.getMonth() === month && date.getDate() === day) {
+          return date;
+        }
+      }
+    }
+    
+    // Fallback for ISO dates or other formats
     const parsedDate = new Date(excelDate);
-    return isNaN(parsedDate.getTime()) ? null : parsedDate;
+    if (!isNaN(parsedDate.getTime())) {
+        return parsedDate;
+    }
+
+    return null;
   }
   if (typeof excelDate === 'number' && excelDate > 0) {
     return new Date((excelDate - EXCEL_DATE_OFFSET) * MILLISECONDS_IN_A_DAY);
@@ -60,7 +80,11 @@ export async function exportDataToExcel(): Promise<string> {
     const toDateString = (timestamp: Timestamp | null | undefined) => {
         if (!timestamp) return '';
         try {
-            return timestamp.toDate().toISOString().split('T')[0];
+            const date = timestamp.toDate();
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
+            const year = date.getFullYear();
+            return `${day}-${month}-${year}`;
         } catch (e) {
             return '';
         }
@@ -81,25 +105,25 @@ export async function exportDataToExcel(): Promise<string> {
             'CR de Raiz': joint.rootCR,
             'Sinete de Raiz': joint.rootStamp,
             'EPS de Raiz': joint.rootEPS,
-            'Data de Raiz (YYYY-MM-DD)': toDateString(joint.rootDate),
+            'Data de Raiz (DD-MM-YYYY)': toDateString(joint.rootDate),
             'CR de Enchimento': joint.fillingCR,
             'Sinete de Enchimento': joint.fillingStamp,
             'EPS de Enchimento': joint.fillingEPS,
-            'Data de Enchimento (YYYY-MM-DD)': toDateString(joint.fillingDate),
+            'Data de Enchimento (DD-MM-YYYY)': toDateString(joint.fillingDate),
             'CR de Acabamento': joint.finishingCR,
             'Sinete de Acabamento': joint.finishingStamp,
             'EPS de Acabamento': joint.finishingEPS,
-            'Data de Acabamento (YYYY-MM-DD)': toDateString(joint.finishingDate),
+            'Data de Acabamento (DD-MM-YYYY)': toDateString(joint.finishingDate),
             'Status VA': joint.va?.status || '',
-            'Data VA (YYYY-MM-DD)': toDateString(joint.va?.date),
+            'Data VA (DD-MM-YYYY)': toDateString(joint.va?.date),
             'Status EVS': joint.evs?.status || '',
-            'Data EVS (YYYY-MM-DD)': toDateString(joint.evs?.date),
+            'Data EVS (DD-MM-YYYY)': toDateString(joint.evs?.date),
             'Status LP': joint.lp?.status || '',
-            'Data LP (YYYY-MM-DD)': toDateString(joint.lp?.date),
+            'Data LP (DD-MM-YYYY)': toDateString(joint.lp?.date),
             'Status RX': joint.rx?.status || '',
-            'Data RX (YYYY-MM-DD)': toDateString(joint.rx?.date),
+            'Data RX (DD-MM-YYYY)': toDateString(joint.rx?.date),
             'Status US': joint.us?.status || '',
-            'Data US (YYYY-MM-DD)': toDateString(joint.us?.date),
+            'Data US (DD-MM-YYYY)': toDateString(joint.us?.date),
         };
     });
 
@@ -130,25 +154,25 @@ export async function generateExcelTemplate(): Promise<string> {
     'CR de Raiz',
     'Sinete de Raiz',
     'EPS de Raiz',
-    'Data de Raiz (YYYY-MM-DD)',
+    'Data de Raiz (DD-MM-YYYY)',
     'CR de Enchimento',
     'Sinete de Enchimento',
     'EPS de Enchimento',
-    'Data de Enchimento (YYYY-MM-DD)',
+    'Data de Enchimento (DD-MM-YYYY)',
     'CR de Acabamento',
     'Sinete de Acabamento',
     'EPS de Acabamento',
-    'Data de Acabamento (YYYY-MM-DD)',
+    'Data de Acabamento (DD-MM-YYYY)',
     'Status VA', // (Aprovado, Reprovado, Pendente)
-    'Data VA (YYYY-MM-DD)',
+    'Data VA (DD-MM-YYYY)',
     'Status EVS',
-    'Data EVS (YYYY-MM-DD)',
+    'Data EVS (DD-MM-YYYY)',
     'Status LP',
-    'Data LP (YYYY-MM-DD)',
+    'Data LP (DD-MM-YYYY)',
     'Status RX',
-    'Data RX (YYYY-MM-DD)',
+    'Data RX (DD-MM-YYYY)',
     'Status US',
-    'Data US (YYYY-MM-DD)',
+    'Data US (DD-MM-YYYY)',
   ];
 
   const sheet = XLSX.utils.json_to_sheet([], { header: headers });
@@ -310,25 +334,25 @@ export async function importDataFromExcel(base64: string): Promise<{ success: bo
           rootCR: row['CR de Raiz'],
           rootStamp: row['Sinete de Raiz'],
           rootEPS: row['EPS de Raiz'],
-          rootDate: row['Data de Raiz (YYYY-MM-DD)'],
+          rootDate: row['Data de Raiz (DD-MM-YYYY)'],
           fillingCR: row['CR de Enchimento'],
           fillingStamp: row['Sinete de Enchimento'],
           fillingEPS: row['EPS de Enchimento'],
-          fillingDate: row['Data de Enchimento (YYYY-MM-DD)'],
+          fillingDate: row['Data de Enchimento (DD-MM-YYYY)'],
           finishingCR: row['CR de Acabamento'],
           finishingStamp: row['Sinete de Acabamento'],
           finishingEPS: row['EPS de Acabamento'],
-          finishingDate: row['Data de Acabamento (YYYY-MM-DD)'],
+          finishingDate: row['Data de Acabamento (DD-MM-YYYY)'],
           vaStatus: row['Status VA'],
-          vaDate: row['Data VA (YYYY-MM-DD)'],
+          vaDate: row['Data VA (DD-MM-YYYY)'],
           evsStatus: row['Status EVS'],
-          evsDate: row['Data EVS (YYYY-MM-DD)'],
+          evsDate: row['Data EVS (DD-MM-YYYY)'],
           lpStatus: row['Status LP'],
-          lpDate: row['Data LP (YYYY-MM-DD)'],
+          lpDate: row['Data LP (DD-MM-YYYY)'],
           rxStatus: row['Status RX'],
-          rxDate: row['Data RX (YYYY-MM-DD)'],
+          rxDate: row['Data RX (DD-MM-YYYY)'],
           usStatus: row['Status US'],
-          usDate: row['Data US (YYYY-MM-DD)'],
+          usDate: row['Data US (DD-MM-YYYY)'],
       };
 
       await createOrUpdateJoint(projectId, equipmentId, partId, jointData);
