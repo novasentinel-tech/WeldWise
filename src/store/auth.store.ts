@@ -26,7 +26,7 @@ interface AuthState {
   error: string | null;
   setError: (error: string | null) => void;
   initializeAuth: (router: any) => () => void;
-  login: (email: string, password: string) => void;
+  login: (email: string, password: string) => Promise<void>;
   signUp: (fullName: string, email: string, password: string, role: 'Admin' | 'Inspetor') => Promise<{ success: boolean; error?: string }>;
   logout: (router: any) => Promise<void>;
   sendPasswordReset: (email: string) => Promise<{ success: boolean; error?: string }>;
@@ -82,16 +82,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return unsubscribe;
   },
 
-  login: (email, password) => {
+  login: async (email, password) => {
     set({ loading: true, error: null });
-    signInWithEmailAndPassword(auth, email, password)
-        .catch((error: any) => {
-            let message = 'Ocorreu um erro ao tentar fazer login.';
-            if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-                message = 'Credenciais inválidas. Verifique o e-mail e a senha.';
-            }
-            set({ loading: false, error: message });
-        });
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      // Success is handled by onAuthStateChanged.
+      // The loading state will be managed by the listener and the subsequent page transition.
+    } catch (error: any) {
+      let message = 'Ocorreu um erro ao tentar fazer login.';
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+          message = 'Credenciais inválidas. Verifique o e-mail e a senha.';
+      }
+      set({ loading: false, error: message });
+      throw error;
+    }
   },
 
   signUp: async (fullName, email, password, role) => {

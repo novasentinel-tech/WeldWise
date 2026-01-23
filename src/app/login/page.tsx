@@ -69,10 +69,14 @@ export default function LoginPage() {
   }, [user, isInitialized, router]);
 
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    login(values.email, values.password);
-    // The UI will now update based on the global `loading` and `error` states
-    // from the auth store, without waiting for the login promise to resolve.
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    try {
+      await login(values.email, values.password);
+      // On success, the onAuthStateChanged listener will trigger a redirect.
+    } catch (e) {
+      // The store has already set the error state, so the UI will update.
+      // We just need to catch the re-thrown error to prevent an unhandled promise rejection warning.
+    }
   }
 
   const plugin = useRef(
