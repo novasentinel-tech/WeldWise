@@ -87,7 +87,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         return { success: true };
     } catch (error: any) {
-        console.error("Login error:", error);
         let message = 'Ocorreu um erro ao tentar fazer login.';
         if (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
             message = 'Credenciais inválidas. Verifique o e-mail e a senha.';
@@ -129,7 +128,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // Let onAuthStateChanged handle setting the user
         return { success: true };
     } catch (error: any) {
-        console.error("Sign up error: ", error);
         let message = 'Falha ao registrar.';
         if (error.code === 'auth/email-already-in-use') {
             message = 'Este e-mail já está em uso.';
@@ -146,7 +144,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       set({ loading: false });
       return { success: true };
     } catch (error: any) {
-      console.error("Password reset error:", error);
       let message = 'Ocorreu um erro ao tentar redefinir a senha.';
       if (error.code === 'auth/user-not-found') {
         message = 'Nenhum usuário encontrado com este e-mail.';
