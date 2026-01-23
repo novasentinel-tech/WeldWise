@@ -12,10 +12,6 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase/init';
-import { fetchProjects } from '@/domains/projects/project.service';
-import { fetchEquipments } from '@/domains/equipments/equipment.service';
-import { fetchParts } from '@/domains/parts/part.service';
-import { fetchJoints } from '@/domains/joints/joint.service';
 import type { Joint, NDTStatus, JointStatus } from '@/lib/types';
 
 const { firestore } = initializeFirebase();
@@ -63,83 +59,6 @@ const parseDateForFirestore = (date: any): Timestamp | null => {
   const jsDate = excelDateToJSDate(date);
   return jsDate ? Timestamp.fromDate(jsDate) : null;
 };
-
-
-export async function exportDataToExcel(): Promise<string> {
-    const projects = await fetchProjects();
-    const projectsMap = new Map(projects.map(p => [p.id, p.name]));
-
-    const allEquipments = (await Promise.all(projects.map(p => fetchEquipments(p.id)))).flat();
-    const equipmentsMap = new Map(allEquipments.map(e => [e.id, { name: e.name, projectId: e.projectId }]));
-    
-    const allParts = (await Promise.all(allEquipments.map(e => fetchParts(e.projectId, e.id)))).flat();
-    const partsMap = new Map(allParts.map(p => [p.id, { name: p.name, equipmentId: p.equipmentId }]));
-
-    const allJoints = (await Promise.all(allParts.map(p => fetchJoints(p.projectId, p.equipmentId, p.id)))).flat();
-    
-    const toDateString = (timestamp: Timestamp | null | undefined) => {
-        if (!timestamp) return '';
-        try {
-            const date = timestamp.toDate();
-            const day = String(date.getDate()).padStart(2, '0');
-            const month = String(date.getMonth() + 1).padStart(2, '0'); // Month is 0-indexed
-            const year = date.getFullYear();
-            return `${day}-${month}-${year}`;
-        } catch (e) {
-            return '';
-        }
-    };
-    
-    const flatData = allJoints.map(joint => {
-        const part = partsMap.get(joint.partId);
-        const equipment = part ? equipmentsMap.get(part.equipmentId) : undefined;
-        const projectName = equipment ? projectsMap.get(equipment.projectId) : undefined;
-
-        return {
-            'Nome do Projeto': projectName || '',
-            'Nome do Equipamento': equipment?.name || '',
-            'Nome da Peça': part?.name || '',
-            'Nome da Junta': joint.name,
-            'Status Geral': joint.status,
-            'Observações': joint.observations,
-            'CR de Raiz': joint.rootCR,
-            'Sinete de Raiz': joint.rootStamp,
-            'EPS de Raiz': joint.rootEPS,
-            'Data de Raiz (DD-MM-YYYY)': toDateString(joint.rootDate),
-            'CR de Enchimento': joint.fillingCR,
-            'Sinete de Enchimento': joint.fillingStamp,
-            'EPS de Enchimento': joint.fillingEPS,
-            'Data de Enchimento (DD-MM-YYYY)': toDateString(joint.fillingDate),
-            'CR de Acabamento': joint.finishingCR,
-            'Sinete de Acabamento': joint.finishingStamp,
-            'EPS de Acabamento': joint.finishingEPS,
-            'Data de Acabamento (DD-MM-YYYY)': toDateString(joint.finishingDate),
-            'Status VA': joint.va?.status || '',
-            'Data VA (DD-MM-YYYY)': toDateString(joint.va?.date),
-            'Status EVS': joint.evs?.status || '',
-            'Data EVS (DD-MM-YYYY)': toDateString(joint.evs?.date),
-            'Status LP': joint.lp?.status || '',
-            'Data LP (DD-MM-YYYY)': toDateString(joint.lp?.date),
-            'Status RX': joint.rx?.status || '',
-            'Data RX (DD-MM-YYYY)': toDateString(joint.rx?.date),
-            'Status US': joint.us?.status || '',
-            'Data US (DD-MM-YYYY)': toDateString(joint.us?.date),
-        };
-    });
-
-    const wb = XLSX.utils.book_new();
-    if (flatData.length > 0) {
-        const sheet = XLSX.utils.json_to_sheet(flatData);
-        XLSX.utils.book_append_sheet(wb, sheet, 'Dados Exportados');
-    } else {
-        // Create an empty sheet with headers if no data
-        const sheet = XLSX.utils.json_to_sheet([]);
-        XLSX.utils.book_append_sheet(wb, sheet, 'Dados Exportados');
-    }
-    
-    const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-    return buffer.toString('base64');
-}
 
 export async function generateExcelTemplate(): Promise<string> {
   const wb = XLSX.utils.book_new();
