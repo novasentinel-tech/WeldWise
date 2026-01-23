@@ -12,7 +12,7 @@ export interface UserProfile {
 }
 
 // NDT Report (Non-Destructive Testing)
-export type NDTStatus = 'Aprovado' | 'Reprovado' | 'Pendente' | '';
+export type NDTStatus = 'Aprovado' | 'Reprovado' | 'Pendente' | 'N/A' | '';
 
 export interface NDTReport {
   status: NDTStatus;

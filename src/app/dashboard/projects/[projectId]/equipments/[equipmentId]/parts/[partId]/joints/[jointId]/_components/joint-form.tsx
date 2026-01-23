@@ -36,7 +36,7 @@ import { doc, Timestamp, setDoc } from 'firebase/firestore';
 import React, { useState } from 'react';
 import { useJointStore } from '@/store/joint.store';
 
-const NDT_STATUSES: NDTStatus[] = ['Aprovado', 'Reprovado', 'Pendente'];
+const NDT_STATUSES: NDTStatus[] = ['Aprovado', 'Reprovado', 'Pendente', 'N/A'];
 const JOINT_STATUSES: JointStatus[] = ['APROVADO', 'REJEITADO', 'PENDENTE', 'REPARADO'];
 
 const formSchema = z.object({
