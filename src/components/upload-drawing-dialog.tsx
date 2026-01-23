@@ -58,7 +58,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
 
   const onSubmit = async (data: FormValues) => {
     try {
-        const newDrawing = await addDrawing(project.id, data.file);
+        const newDrawing = await addDrawing(project.id, data.file, data.name);
         addDrawingToStore(project.id, newDrawing);
 
         toast({
@@ -119,7 +119,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
                   <FormItem>
                     <FormLabel>Arquivo do Desenho</FormLabel>
                     <FormControl>
-                      <>
+                      <div>
                         <Input 
                             type="file" 
                             className="hidden" 
@@ -141,7 +141,7 @@ export function UploadDrawingDialog({ children, project }: UploadDrawingDialogPr
                             <FileUp className="mr-2 h-4 w-4" />
                             Selecionar Arquivo
                         </Button>
-                      </>
+                      </div>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
