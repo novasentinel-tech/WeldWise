@@ -19,8 +19,10 @@ export async function addDrawing(projectId: string, file: File, name: string): P
     const drawingsCollectionRef = collection(firestore, 'projects', projectId, 'drawings');
     
     // In a real app, this would involve uploading to Firebase Storage and getting a URL.
-    // For this simulation, we'll just create a placeholder.
-    const placeholderUrl = `https://storage.placeholder.com/drawings/${file.name}`;
+    // For this simulation, we'll use a placeholder image from a configured domain to avoid errors
+    // with incompatible file types like PDFs in the next/image component.
+    const randomSeed = Math.floor(Math.random() * 1000);
+    const placeholderUrl = `https://picsum.photos/seed/${randomSeed}/1920/1080`;
 
     const newDrawingData: Omit<Drawing, 'id'> = {
         name: name,
