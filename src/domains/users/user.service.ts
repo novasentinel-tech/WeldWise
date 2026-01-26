@@ -1,4 +1,4 @@
-import { collection, getDocs, doc, deleteDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, deleteDoc, setDoc } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase/init';
 import type { UserProfile } from '@/lib/types';
 
@@ -17,4 +17,9 @@ export async function fetchUsers(): Promise<UserProfile[]> {
 export async function deleteUser(userId: string): Promise<void> {
     const userDocRef = doc(firestore, 'users', userId);
     await deleteDoc(userDocRef);
+}
+
+export async function updateUserRole(userId: string, role: 'Admin' | 'Inspetor'): Promise<void> {
+    const userDocRef = doc(firestore, 'users', userId);
+    await setDoc(userDocRef, { role }, { merge: true });
 }

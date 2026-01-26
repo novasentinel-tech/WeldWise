@@ -2,7 +2,6 @@
 
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -17,14 +16,14 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { RotateCw, Users, AlertTriangle } from 'lucide-react';
+import { RotateCw, Users, AlertTriangle, Edit } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUserStore } from '@/store/user.store';
 import { fetchUsers } from '@/domains/users/user.service';
 import { useCallback, useEffect, useState } from 'react';
-import { UserProfile } from '@/lib/types';
 import { DeleteUserDialog } from '@/components/delete-user-dialog';
 import { useAuthStore } from '@/store/auth.store';
+import { EditUserRoleDialog } from '@/components/edit-user-role-dialog';
 
 function UsersList() {
     const users = useUserStore(s => s.users);
@@ -73,7 +72,7 @@ function UsersList() {
                             <TableHead>Nome</TableHead>
                             <TableHead>Email</TableHead>
                             <TableHead>Função</TableHead>
-                            <TableHead><span className="sr-only">Ações</span></TableHead>
+                            <TableHead className="text-right">Ações</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -82,7 +81,10 @@ function UsersList() {
                                 <TableCell><Skeleton className="h-5 w-40" /></TableCell>
                                 <TableCell><Skeleton className="h-5 w-48" /></TableCell>
                                 <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
-                                <TableCell><Skeleton className="h-9 w-20" /></TableCell>
+                                <TableCell className="flex justify-end gap-2">
+                                  <Skeleton className="h-9 w-9" />
+                                  <Skeleton className="h-9 w-9" />
+                                </TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
@@ -130,10 +132,15 @@ function UsersList() {
                                     <TableCell className="font-medium">{user.fullName}</TableCell>
                                     <TableCell>{user.email}</TableCell>
                                     <TableCell><Badge variant="secondary">{user.role}</Badge></TableCell>
-                                    <TableCell className="text-right">
-                                        {currentUser?.id !== user.id && (
-                                            <DeleteUserDialog userId={user.id} userName={user.fullName} />
-                                        )}
+                                    <TableCell>
+                                        <div className="flex justify-end gap-2">
+                                            {currentUser?.id !== user.id && (
+                                                <>
+                                                    <EditUserRoleDialog user={user} />
+                                                    <DeleteUserDialog userId={user.id} userName={user.fullName} />
+                                                </>
+                                            )}
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -163,7 +170,7 @@ export default function UsersPage() {
             <div>
                 <h1 className="text-2xl font-bold tracking-tight">Gerenciamento de Usuários</h1>
                 <p className="text-muted-foreground">
-                    Visualize e remova inspetores e outros usuários do sistema.
+                    Visualize, edite as funções e remova inspetores e outros usuários do sistema.
                 </p>
             </div>
             <UsersList />

@@ -13,8 +13,8 @@ service cloud.firestore {
       // Allow users to create their own user document upon sign-up.
       allow create: if request.auth.uid == userId;
       
-      // Allow users to update their own data.
-      allow update: if request.auth.uid == userId;
+      // Allow users to update their own data, and admins to update any user's data.
+      allow update: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
 
       // Allow users to get their own document, and admins to get any.
       allow get: if request.auth.uid == userId || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Admin';
