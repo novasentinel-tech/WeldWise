@@ -81,7 +81,7 @@ interface JointFormProps {
     partId: string;
 }
 
-const DatePickerField = ({ field }: { field: any }) => (
+const DatePickerField = ({ field, onSelect }: { field: any, onSelect?: (date: Date | undefined) => void }) => (
   <Popover>
     <PopoverTrigger asChild>
       <FormControl>
@@ -105,7 +105,7 @@ const DatePickerField = ({ field }: { field: any }) => (
       <Calendar
         mode="single"
         selected={field.value}
-        onSelect={field.onChange}
+        onSelect={onSelect || field.onChange}
         initialFocus
       />
     </PopoverContent>
@@ -226,6 +226,20 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
       observations: joint.observations ?? '',
     },
   });
+
+  const createDateSelectHandler = (
+    field: any,
+    statusFieldName: keyof JointFormValues
+  ) => (date: Date | undefined) => {
+    field.onChange(date);
+    if (date) {
+      const currentStatus = form.getValues(statusFieldName);
+      if (currentStatus === 'Pendente' || currentStatus === '') {
+        form.setValue(statusFieldName, 'Aprovado', { shouldValidate: true, shouldDirty: true });
+      }
+    }
+  };
+
 
   async function onSubmit(data: JointFormValues) {
     if (!firestore) {
@@ -355,7 +369,10 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                       <FormLabel>Data</FormLabel>
                       <div className="flex items-center gap-2">
                         <div className="flex-grow">
-                          <DatePickerField field={field} />
+                           <DatePickerField
+                            field={field}
+                            onSelect={createDateSelectHandler(field, 'vaStatus')}
+                          />
                         </div>
                         <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => {
                           const value = field.value;
@@ -463,7 +480,10 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                                 <FormLabel>Data</FormLabel>
                                 <div className="flex items-center gap-2">
                                     <div className="flex-grow">
-                                        <DatePickerField field={field} />
+                                        <DatePickerField
+                                            field={field}
+                                            onSelect={createDateSelectHandler(field, `${ndt}Status` as keyof JointFormValues)}
+                                        />
                                     </div>
                                     <Button type="button" variant="outline" size="icon" className="h-9 w-9 flex-shrink-0" onClick={() => {
                                         const value = field.value;
