@@ -247,6 +247,22 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
         return;
     }
     setIsSaving(true);
+    
+    const updatedData = { ...data };
+
+    const ndtFields: {date: keyof JointFormValues, status: keyof JointFormValues}[] = [
+      { date: 'vaDate', status: 'vaStatus' },
+      { date: 'evsDate', status: 'evsStatus' },
+      { date: 'lpDate', status: 'lpStatus' },
+      { date: 'rxDate', status: 'rxStatus' },
+      { date: 'usDate', status: 'usStatus' },
+    ];
+    
+    ndtFields.forEach(({ date, status }) => {
+        if (updatedData[date] && (updatedData[status] === 'Pendente' || updatedData[status] === '')) {
+            (updatedData[status] as any) = 'Aprovado';
+        }
+    });
 
     const toTimestampOrNull = (date: Date | undefined | null): Timestamp | null => {
         return date ? Timestamp.fromDate(date) : null;
@@ -256,26 +272,26 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
         projectId: joint.projectId,
         equipmentId: joint.equipmentId,
         partId: joint.partId,
-        name: data.name,
-        rootCR: data.rootCR ?? "",
-        rootStamp: data.rootStamp ?? "",
-        rootDate: toTimestampOrNull(data.rootDate),
-        rootEPS: data.rootEPS ?? "",
-        fillingCR: data.fillingCR ?? "",
-        fillingStamp: data.fillingStamp ?? "",
-        fillingDate: toTimestampOrNull(data.fillingDate),
-        fillingEPS: data.fillingEPS ?? "",
-        finishingCR: data.finishingCR ?? "",
-        finishingStamp: data.finishingStamp ?? "",
-        finishingDate: toTimestampOrNull(data.finishingDate),
-        finishingEPS: data.finishingEPS ?? "",
-        va: { status: data.vaStatus || 'Pendente', date: toTimestampOrNull(data.vaDate) },
-        evs: { status: data.evsStatus || 'Pendente', date: toTimestampOrNull(data.evsDate) },
-        lp: { status: data.lpStatus || 'Pendente', date: toTimestampOrNull(data.lpDate) },
-        rx: { status: data.rxStatus || 'Pendente', date: toTimestampOrNull(data.rxDate) },
-        us: { status: data.usStatus || 'Pendente', date: toTimestampOrNull(data.usDate) },
-        status: data.status || 'PENDENTE',
-        observations: data.observations ?? "",
+        name: updatedData.name,
+        rootCR: updatedData.rootCR ?? "",
+        rootStamp: updatedData.rootStamp ?? "",
+        rootDate: toTimestampOrNull(updatedData.rootDate),
+        rootEPS: updatedData.rootEPS ?? "",
+        fillingCR: updatedData.fillingCR ?? "",
+        fillingStamp: updatedData.fillingStamp ?? "",
+        fillingDate: toTimestampOrNull(updatedData.fillingDate),
+        fillingEPS: updatedData.fillingEPS ?? "",
+        finishingCR: updatedData.finishingCR ?? "",
+        finishingStamp: updatedData.finishingStamp ?? "",
+        finishingDate: toTimestampOrNull(updatedData.finishingDate),
+        finishingEPS: updatedData.finishingEPS ?? "",
+        va: { status: updatedData.vaStatus || 'Pendente', date: toTimestampOrNull(updatedData.vaDate) },
+        evs: { status: updatedData.evsStatus || 'Pendente', date: toTimestampOrNull(updatedData.evsDate) },
+        lp: { status: updatedData.lpStatus || 'Pendente', date: toTimestampOrNull(updatedData.lpDate) },
+        rx: { status: updatedData.rxStatus || 'Pendente', date: toTimestampOrNull(updatedData.rxDate) },
+        us: { status: updatedData.usStatus || 'Pendente', date: toTimestampOrNull(updatedData.usDate) },
+        status: updatedData.status || 'PENDENTE',
+        observations: updatedData.observations ?? "",
     };
     
     try {
