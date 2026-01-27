@@ -64,15 +64,6 @@ export async function bulkUpdateJointsStatus(projectId: string, equipmentId: str
                 if (hasRxOrUs) {
                     // Rule: Welding complete AND critical NDT is present -> APROVADO
                     updatedJoint.status = 'APROVADO';
-
-                    // If approved, any non-critical NDTs without a date are not applicable.
-                    if (!originalJoint.va?.date) updatedJoint.va.status = 'N/A';
-                    if (!originalJoint.evs?.date) updatedJoint.evs.status = 'N/A';
-                    if (!originalJoint.lp?.date) updatedJoint.lp.status = 'N/A';
-                    
-                    // If one critical NDT is present, the other can be considered N/A if not present.
-                    if (originalJoint.rx?.date && !originalJoint.us?.date) updatedJoint.us.status = 'N/A';
-                    if (originalJoint.us?.date && !originalJoint.rx?.date) updatedJoint.rx.status = 'N/A';
                 } else {
                     // Rule: Welding complete but NO critical NDTs -> EM ANDAMENTO
                     updatedJoint.status = 'EM ANDAMENTO';
