@@ -12,17 +12,63 @@ import {
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Factory, AlertTriangle, RotateCw, ArrowLeft } from 'lucide-react';
+import { Factory, AlertTriangle, RotateCw, ArrowLeft, ClipboardCheck, Loader2 } from 'lucide-react';
 import type { Equipment } from '@/lib/types';
 import { AddEquipmentDialog } from '@/components/add-equipment-dialog';
 import { EditEquipmentDialog } from '@/components/edit-equipment-dialog';
 import { DeleteEquipmentDialog } from '@/components/delete-equipment-dialog';
 import { useEquipmentStore } from '@/store/equipment.store';
-import { fetchEquipments } from '@/domains/equipments/equipment.service';
+import { fetchEquipments, bulkUpdateJointsStatus } from '@/domains/equipments/equipment.service';
 import { useCallback, useEffect, useState } from 'react';
 import { useProjectStore } from '@/store/project.store';
 import { fetchProjects } from '@/domains/projects/project.service';
 import { useAuthStore } from '@/store/auth.store';
+import { useToast } from '@/hooks/use-toast';
+import { usePartStore } from '@/store/part.store';
+import { useJointStore } from '@/store/joint.store';
+
+
+function BulkUpdateButton({ projectId, equipmentId }: { projectId: string; equipmentId: string }) {
+    const [isUpdating, setIsUpdating] = useState(false);
+    const { toast } = useToast();
+    const invalidateParts = usePartStore(s => s.invalidateEquipment);
+    const clearJoints = useJointStore(s => s.clear);
+
+    const handleUpdate = async () => {
+        setIsUpdating(true);
+        try {
+            const { updatedCount } = await bulkUpdateJointsStatus(projectId, equipmentId);
+            
+            invalidateParts(equipmentId);
+            clearJoints();
+
+            toast({
+                title: "Atualização Concluída",
+                description: `${updatedCount} juntas foram verificadas e atualizadas com sucesso.`,
+            });
+        } catch (error: any) {
+            console.error("Bulk update failed:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Falha na Atualização',
+                description: error.message || "Ocorreu um erro ao atualizar as juntas."
+            });
+        } finally {
+            setIsUpdating(false);
+        }
+    }
+
+    return (
+        <Button variant="secondary" size="sm" onClick={handleUpdate} disabled={isUpdating}>
+            {isUpdating ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+                <ClipboardCheck className="mr-2 h-4 w-4" />
+            )}
+            {isUpdating ? 'Verificando...' : 'Verificar Juntas'}
+        </Button>
+    )
+}
 
 function EquipmentsList({ projectId }: { projectId: string }) {
     const equipments = useEquipmentStore(state => state.equipmentsByProject[projectId] || []);
@@ -66,6 +112,7 @@ function EquipmentsList({ projectId }: { projectId: string }) {
                         </CardHeader>
                         <CardContent><Skeleton className="h-10 w-full" /></CardContent>
                         <CardFooter className="flex justify-end gap-2">
+                            <Skeleton className="h-9 w-32" />
                             <Skeleton className="h-9 w-24" />
                             <Skeleton className="h-9 w-20" />
                         </CardFooter>
@@ -111,6 +158,7 @@ function EquipmentsList({ projectId }: { projectId: string }) {
                             </p>
                         </CardContent>
                         <CardFooter className="flex flex-wrap justify-end gap-2">
+                            <BulkUpdateButton projectId={projectId} equipmentId={equipment.id} />
                             <Button variant="outline" size="sm" asChild>
                                 <Link href={`/dashboard/projects/${projectId}/equipments/${equipment.id}`}>
                                     Ver Peças

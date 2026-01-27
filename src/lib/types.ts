@@ -20,7 +20,7 @@ export interface NDTReport {
 }
 
 // Weld Joint
-export type JointStatus = 'APROVADO' | 'REJEITADO' | 'PENDENTE' | 'REPARADO' | '';
+export type JointStatus = 'APROVADO' | 'REJEITADO' | 'PENDENTE' | 'REPARADO' | 'EM ANDAMENTO' | '';
 
 export interface Joint {
   id: string;
