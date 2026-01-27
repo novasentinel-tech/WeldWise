@@ -1,3 +1,4 @@
+'use client';
 import { collection, getDocs, doc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { initializeFirebase } from '@/firebase/init';
 import type { Equipment, Joint, JointStatus } from '@/lib/types';
@@ -34,48 +35,62 @@ export async function bulkUpdateJointsStatus(projectId: string, equipmentId: str
         for (const jointDoc of jointsSnapshot.docs) {
             const originalJoint = { id: jointDoc.id, ...jointDoc.data() } as Joint;
             
-            const updatedJoint: Joint = JSON.parse(JSON.stringify(originalJoint));
-            
+            // Create a deep-enough copy to modify without affecting the original object
+            const updatedJoint: Joint = {
+                ...originalJoint,
+                va: { ...originalJoint.va },
+                evs: { ...originalJoint.evs },
+                lp: { ...originalJoint.lp },
+                rx: { ...originalJoint.rx },
+                us: { ...originalJoint.us },
+            };
+
+            // Rule: If a status was manually set to REJEITADO or REPARADO, we respect that choice and skip auto-evaluation for this joint.
+            if (originalJoint.status === 'REJEITADO' || originalJoint.status === 'REPARADO') {
+                continue;
+            }
+
             const weldingComplete =
-                !!(updatedJoint.rootCR && updatedJoint.rootStamp && updatedJoint.rootEPS && updatedJoint.rootDate &&
-                updatedJoint.fillingCR && updatedJoint.fillingStamp && updatedJoint.fillingEPS && updatedJoint.fillingDate &&
-                updatedJoint.finishingCR && updatedJoint.finishingStamp && updatedJoint.finishingEPS && updatedJoint.finishingDate);
+                !!(originalJoint.rootCR && originalJoint.rootStamp && originalJoint.rootEPS && originalJoint.rootDate &&
+                originalJoint.fillingCR && originalJoint.fillingStamp && originalJoint.fillingEPS && originalJoint.fillingDate &&
+                originalJoint.finishingCR && originalJoint.finishingStamp && originalJoint.finishingEPS && originalJoint.finishingDate);
             
-            const hasRxOrUs = !!(updatedJoint.rx?.date || updatedJoint.us?.date);
-
-            let newOverallStatus: JointStatus = updatedJoint.status;
-
-            if (weldingComplete) {
-                if (hasRxOrUs) {
-                    newOverallStatus = 'APROVADO';
-                } else {
-                    newOverallStatus = 'EM ANDAMENTO';
-                }
+            // Logic for Overall Status
+            if (!weldingComplete) {
+                // Rule: If welding is not complete, status is PENDENTE.
+                updatedJoint.status = 'PENDENTE';
             } else {
-                if (updatedJoint.status !== 'REJEITADO' && updatedJoint.status !== 'REPARADO') {
-                     newOverallStatus = 'PENDENTE';
+                const hasRxOrUs = !!(originalJoint.rx?.date || originalJoint.us?.date);
+                if (hasRxOrUs) {
+                    // Rule: Welding complete AND critical NDT is present -> APROVADO
+                    updatedJoint.status = 'APROVADO';
+
+                    // If approved, any non-critical NDTs without a date are not applicable.
+                    if (!originalJoint.va?.date) updatedJoint.va.status = 'N/A';
+                    if (!originalJoint.evs?.date) updatedJoint.evs.status = 'N/A';
+                    if (!originalJoint.lp?.date) updatedJoint.lp.status = 'N/A';
+                    
+                    // If one critical NDT is present, the other can be considered N/A if not present.
+                    if (originalJoint.rx?.date && !originalJoint.us?.date) updatedJoint.us.status = 'N/A';
+                    if (originalJoint.us?.date && !originalJoint.rx?.date) updatedJoint.rx.status = 'N/A';
+                } else {
+                    // Rule: Welding complete but NO critical NDTs -> EM ANDAMENTO
+                    updatedJoint.status = 'EM ANDAMENTO';
                 }
             }
-            updatedJoint.status = newOverallStatus;
-    
-            if (updatedJoint.status === 'APROVADO') {
-                 if (!updatedJoint.va.date) updatedJoint.va.status = 'N/A';
-                 if (!updatedJoint.evs.date) updatedJoint.evs.status = 'N/A';
-                 if (!updatedJoint.lp.date) updatedJoint.lp.status = 'N/A';
-                 
-                 if(updatedJoint.rx.date && !updatedJoint.us.date) updatedJoint.us.status = 'N/A';
-                 if(updatedJoint.us.date && !updatedJoint.rx.date) updatedJoint.rx.status = 'N/A';
-            }
-            
+
+            // Logic for Individual NDT Statuses
             const ndts: (keyof Pick<Joint, 'va' | 'evs' | 'lp' | 'rx' | 'us'>)[] = ['va', 'evs', 'lp', 'rx', 'us'];
             for (const ndtKey of ndts) {
-                const ndtReport = updatedJoint[ndtKey];
-                if (ndtReport.date && (ndtReport.status === 'Pendente' || ndtReport.status === '')) {
-                     ndtReport.status = 'Aprovado';
+                const originalNdt = originalJoint[ndtKey];
+                const updatedNdt = updatedJoint[ndtKey];
+
+                if (originalNdt.date && (originalNdt.status === 'Pendente' || originalNdt.status === '')) {
+                     updatedNdt.status = 'Aprovado';
                 }
             }
 
-            // Using JSON stringify for a deep-enough comparison for this use case
+            // Compare the original object with the modified one to see if a write is necessary.
             if (JSON.stringify(originalJoint) !== JSON.stringify(updatedJoint)) {
                  const { id, ...dataToWrite } = updatedJoint;
                  batch.set(jointDoc.ref, dataToWrite);
@@ -84,6 +99,8 @@ export async function bulkUpdateJointsStatus(projectId: string, equipmentId: str
         }
     }
 
-    await batch.commit();
+    if (updatedCount > 0) {
+        await batch.commit();
+    }
     return { updatedCount };
 }
