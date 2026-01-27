@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit, RotateCw, ArrowLeft } from 'lucide-react';
+import { Unplug, CheckCircle, AlertTriangle, Wrench, Clock, Edit, RotateCw, ArrowLeft, FileClock } from 'lucide-react';
 import type { Joint, JointStatus } from '@/lib/types';
 import { AddJointDialog } from '@/components/add-joint-dialog';
 import { useJointStore } from '@/store/joint.store';
@@ -44,6 +44,12 @@ function StatusBadge({ status }: { status: JointStatus }) {
       icon: Wrench,
       text: 'Reparado',
       className: 'border-yellow-500/80 text-yellow-600 bg-yellow-500/10 hover:bg-yellow-500/20',
+    },
+    'EM ANDAMENTO': {
+      variant: 'outline',
+      icon: FileClock,
+      text: 'Em Andamento',
+      className: 'border-blue-500/80 text-blue-600 bg-blue-500/10 hover:bg-blue-500/20',
     },
   } as const;
 
