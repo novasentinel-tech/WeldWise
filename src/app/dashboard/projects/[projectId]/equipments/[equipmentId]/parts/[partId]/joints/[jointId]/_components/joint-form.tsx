@@ -37,7 +37,7 @@ import React, { useState } from 'react';
 import { useJointStore } from '@/store/joint.store';
 
 const NDT_STATUSES: NDTStatus[] = ['Aprovado', 'Reprovado', 'Pendente', 'N/A'];
-const JOINT_STATUSES: JointStatus[] = ['APROVADO', 'REJEITADO', 'PENDENTE', 'REPARADO'];
+const JOINT_STATUSES: JointStatus[] = ['APROVADO', 'REJEITADO', 'PENDENTE', 'REPARADO', 'EM ANDAMENTO'];
 
 const formSchema = z.object({
   name: z.string().min(1, 'Nome da junta é obrigatório'),
