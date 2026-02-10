@@ -89,6 +89,7 @@ export function AddJointDialog({ children, projectId, equipmentId, partId }: Add
       va: { status: 'Pendente', date: null },
       evs: { status: 'Pendente', date: null },
       lp: { status: 'Pendente', date: null },
+      pm: { status: 'Pendente', date: null },
       rx: { status: 'Pendente', date: null },
       us: { status: 'Pendente', date: null },
       status: 'PENDENTE',

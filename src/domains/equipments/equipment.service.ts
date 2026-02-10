@@ -41,6 +41,7 @@ export async function bulkUpdateJointsStatus(projectId: string, equipmentId: str
                 va: { ...originalJoint.va },
                 evs: { ...originalJoint.evs },
                 lp: { ...originalJoint.lp },
+                pm: { ...originalJoint.pm },
                 rx: { ...originalJoint.rx },
                 us: { ...originalJoint.us },
             };
@@ -71,7 +72,7 @@ export async function bulkUpdateJointsStatus(projectId: string, equipmentId: str
             }
 
             // Logic for Individual NDT Statuses
-            const ndts: (keyof Pick<Joint, 'va' | 'evs' | 'lp' | 'rx' | 'us'>)[] = ['va', 'evs', 'lp', 'rx', 'us'];
+            const ndts: (keyof Pick<Joint, 'va' | 'evs' | 'lp' | 'pm' | 'rx' | 'us'>)[] = ['va', 'evs', 'lp', 'pm', 'rx', 'us'];
             for (const ndtKey of ndts) {
                 const originalNdt = originalJoint[ndtKey];
                 const updatedNdt = updatedJoint[ndtKey];

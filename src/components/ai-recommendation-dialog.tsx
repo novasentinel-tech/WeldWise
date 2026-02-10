@@ -49,6 +49,7 @@ export function AiRecommendationDialog({ joint, children }: AiRecommendationDial
     data += `- VA: ${j.va?.status || 'N/A'} on ${formatDate(j.va?.date)}\n`;
     data += `- EVS: ${j.evs?.status || 'N/A'} on ${formatDate(j.evs?.date)}\n`;
     data += `- LP: ${j.lp?.status || 'N/A'} on ${formatDate(j.lp?.date)}\n`;
+    data += `- PM: ${j.pm?.status || 'N/A'} on ${formatDate(j.pm?.date)}\n`;
     data += `- RX: ${j.rx?.status || 'N/A'} on ${formatDate(j.rx?.date)}\n`;
     data += `- US: ${j.us?.status || 'N/A'} on ${formatDate(j.us?.date)}\n\n`;
     data += `Welding Process:\n`;

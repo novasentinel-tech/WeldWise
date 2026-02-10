@@ -63,6 +63,8 @@ const formSchema = z.object({
   evsDate: z.date().optional().nullable(),
   lpStatus: z.enum([...NDT_STATUSES, '']),
   lpDate: z.date().optional().nullable(),
+  pmStatus: z.enum([...NDT_STATUSES, '']),
+  pmDate: z.date().optional().nullable(),
   rxStatus: z.enum([...NDT_STATUSES, '']),
   rxDate: z.date().optional().nullable(),
   usStatus: z.enum([...NDT_STATUSES, '']),
@@ -218,6 +220,8 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
       evsDate: parseDate(joint.evs?.date),
       lpStatus: joint.lp?.status || '',
       lpDate: parseDate(joint.lp?.date),
+      pmStatus: joint.pm?.status || '',
+      pmDate: parseDate(joint.pm?.date),
       rxStatus: joint.rx?.status || '',
       rxDate: parseDate(joint.rx?.date),
       usStatus: joint.us?.status || '',
@@ -254,6 +258,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
       { date: 'vaDate', status: 'vaStatus' },
       { date: 'evsDate', status: 'evsStatus' },
       { date: 'lpDate', status: 'lpStatus' },
+      { date: 'pmDate', status: 'pmStatus' },
       { date: 'rxDate', status: 'rxStatus' },
       { date: 'usDate', status: 'usStatus' },
     ];
@@ -288,6 +293,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
         va: { status: updatedData.vaStatus || 'Pendente', date: toTimestampOrNull(updatedData.vaDate) },
         evs: { status: updatedData.evsStatus || 'Pendente', date: toTimestampOrNull(updatedData.evsDate) },
         lp: { status: updatedData.lpStatus || 'Pendente', date: toTimestampOrNull(updatedData.lpDate) },
+        pm: { status: updatedData.pmStatus || 'Pendente', date: toTimestampOrNull(updatedData.pmDate) },
         rx: { status: updatedData.rxStatus || 'Pendente', date: toTimestampOrNull(updatedData.rxDate) },
         us: { status: updatedData.usStatus || 'Pendente', date: toTimestampOrNull(updatedData.usDate) },
         status: updatedData.status || 'PENDENTE',
@@ -449,14 +455,14 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
         <Card>
           <CardHeader><CardTitle>Ensaios Não-Destrutivos (END)</CardTitle></CardHeader>
           <CardContent className="space-y-6">
-            {(['evs', 'lp', 'rx', 'us'] as const).map((ndt, index) => {
-              const labels: Record<string, string> = { va: 'Visual de Ajuste', evs: 'Ensaio Visual de Solda', lp: 'Líquidos Penetrantes', rx: 'Raio-X', us: 'Ultrassom' };
+            {(['evs', 'lp', 'pm', 'rx', 'us'] as const).map((ndt, index) => {
+              const labels: Record<string, string> = { va: 'Visual de Ajuste', evs: 'Ensaio Visual de Solda', lp: 'Líquidos Penetrantes', pm: 'Partícula Magnética', rx: 'Raio-X', us: 'Ultrassom' };
               return (
                 <div key={ndt}>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       control={form.control}
-                      name={`${ndt}Status` as 'vaStatus' | 'evsStatus' | 'lpStatus' | 'rxStatus' | 'usStatus'}
+                      name={`${ndt}Status` as 'vaStatus' | 'evsStatus' | 'lpStatus' | 'pmStatus' | 'rxStatus' | 'usStatus'}
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>{labels[ndt]}: Status</FormLabel>
@@ -490,7 +496,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                     />
                      <FormField
                         control={form.control}
-                        name={`${ndt}Date` as 'vaDate' | 'evsDate' | 'lpDate' | 'rxDate' | 'usDate'}
+                        name={`${ndt}Date` as 'vaDate' | 'evsDate' | 'lpDate' | 'pmDate' | 'rxDate' | 'usDate'}
                         render={({ field }) => (
                             <FormItem className="flex flex-col">
                                 <FormLabel>Data</FormLabel>
@@ -523,7 +529,7 @@ export function JointForm({ joint, projectId, equipmentId, partId }: JointFormPr
                         )}
                       />
                   </div>
-                  {index < 3 && <Separator className="mt-6" />}
+                  {index < 4 && <Separator className="mt-6" />}
                 </div>
               );
             })}

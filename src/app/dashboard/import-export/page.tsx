@@ -118,6 +118,8 @@ export default function ImportExportPage() {
               'Data EVS (DD-MM-YYYY)': toDateString(joint.evs?.date),
               'Status LP': joint.lp?.status || '',
               'Data LP (DD-MM-YYYY)': toDateString(joint.lp?.date),
+              'Status PM': joint.pm?.status || '',
+              'Data PM (DD-MM-YYYY)': toDateString(joint.pm?.date),
               'Status RX': joint.rx?.status || '',
               'Data RX (DD-MM-YYYY)': toDateString(joint.rx?.date),
               'Status US': joint.us?.status || '',
@@ -136,8 +138,8 @@ export default function ImportExportPage() {
             'CR de Enchimento', 'Sinete de Enchimento', 'EPS de Enchimento', 'Data de Enchimento (DD-MM-YYYY)',
             'CR de Acabamento', 'Sinete de Acabamento', 'EPS de Acabamento', 'Data de Acabamento (DD-MM-YYYY)',
             'Status VA', 'Data VA (DD-MM-YYYY)', 'Status EVS', 'Data EVS (DD-MM-YYYY)',
-            'Status LP', 'Data LP (DD-MM-YYYY)', 'Status RX', 'Data RX (DD-MM-YYYY)',
-            'Status US', 'Data US (DD-MM-YYYY)',
+            'Status LP', 'Data LP (DD-MM-YYYY)', 'Status PM', 'Data PM (DD-MM-YYYY)', 
+            'Status RX', 'Data RX (DD-MM-YYYY)', 'Status US', 'Data US (DD-MM-YYYY)',
           ];
         const sheet = XLSX.utils.json_to_sheet([], { header: headers });
         XLSX.utils.book_append_sheet(wb, sheet, 'Dados Exportados');

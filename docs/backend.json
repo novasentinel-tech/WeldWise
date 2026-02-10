@@ -226,6 +226,15 @@
           "description": "Date of the Liquidos Penetrantes (LP) inspection.",
           "format": "date-time"
         },
+        "pmStatus": {
+          "type": "string",
+          "description": "Status of the Particula Magnetica (PM) inspection (Aprovado, Reprovado, Pendente)."
+        },
+        "pmDate": {
+          "type": "string",
+          "description": "Date of the Particula Magnetica (PM) inspection.",
+          "format": "date-time"
+        },
         "rxStatus": {
           "type": "string",
           "description": "Status of the Raio-X (RX) inspection (Aprovado, Reprovado, Pendente)."

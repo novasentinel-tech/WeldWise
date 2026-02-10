@@ -50,6 +50,7 @@ export interface Joint {
   va: NDTReport; // Visual Adjustment
   evs: NDTReport; // Visual Welding Test
   lp: NDTReport; // Liquid Penetrant
+  pm: NDTReport; // Particula Magnetica
   rx: NDTReport; // X-Ray
   us: NDTReport; // Ultrasound
 
