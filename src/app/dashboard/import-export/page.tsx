@@ -145,8 +145,7 @@ export default function ImportExportPage() {
         XLSX.utils.book_append_sheet(wb, sheet, 'Dados Exportados');
       }
       
-      const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-      const base64 = buffer.toString('base64');
+      const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
       downloadFile(base64, 'WeldWise_Export.xlsx');
       
       toast({

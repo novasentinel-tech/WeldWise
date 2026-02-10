@@ -100,8 +100,8 @@ export async function generateExcelTemplate(): Promise<string> {
   
   XLSX.utils.book_append_sheet(wb, sheet, 'Importar Dados');
   
-  const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
-  return buffer.toString('base64');
+  const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+  return base64;
 }
 
 
